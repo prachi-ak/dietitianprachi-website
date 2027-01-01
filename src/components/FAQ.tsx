@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { faqs } from '@/data/content';
+import type { SiteContent } from '@/data/content';
 import { Plus, Minus } from 'lucide-react';
 
-export default function FAQ() {
+export default function FAQ({ items: faqs }: SiteContent['faqs']) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   return (

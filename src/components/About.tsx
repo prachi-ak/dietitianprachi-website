@@ -1,64 +1,23 @@
 import Image from 'next/image';
+import Paragraphs from './Paragraphs';
+import type { SiteContent } from '@/data/content';
 
-const blueprintPillars = [
-  {
-    icon:  '/icons/nutrition.png',
-    title: 'Balanced Nutrition',
-    desc:  'Nourishing your body with evidence-based nutrition tailored to your health needs, lifestyle and goals.',
-  },
-  {
-    icon:  '/icons/exercise.png',
-    title: 'Exercise & Movement',
-    desc:  'Building realistic and enjoyable movement habits that support strength, mobility, metabolic health and long-term vitality.',
-  },
-  {
-    icon:  '/icons/sleep.png',
-    title: 'Restorative Sleep',
-    desc:  'Supporting quality sleep to improve energy, recovery, hormone balance and overall wellbeing.',
-  },
-  {
-    icon:  '/icons/wellbeing.png',
-    title: 'Stress & Emotional Wellbeing',
-    desc:  'Understanding how stress, emotions and daily pressures affect your health, and developing strategies to support resilience and balance.',
-  },
-  {
-    icon:  '/icons/behaviour-change.png',
-    title: 'Sustainable Behaviour Change',
-    desc:  'Creating practical habits, building consistency and making meaningful lifestyle changes that support long-term success.',
-  },
+// One per pillar, in the order they are listed in the content
+const PILLAR_ICONS = [
+  '/icons/nutrition.png',
+  '/icons/exercise.png',
+  '/icons/sleep.png',
+  '/icons/wellbeing.png',
+  '/icons/behaviour-change.png',
 ];
 
-const conditions = [
-  {
-    category: 'Metabolic Health',
-    items: ['Diabetes & Prediabetes', 'Insulin Resistance', 'Cardiovascular Health', 'High Blood Pressure', 'Thyroid Dysfunction'],
-  },
-  {
-    category: 'Digestive Health',
-    items: ['IBS', 'Reflux (GERD)', 'Bloating', 'Constipation', 'Diarrhoea'],
-  },
-  {
-    category: "Women's Health",
-    items: ['PCOS', 'Perimenopause', 'Menopause', 'Hormonal Health'],
-  },
-  { category: 'Weight Management',                      items: [] },
-  { category: 'Cancer Nutrition & Lifestyle Support',   items: [] },
-  { category: 'Autoimmune & Inflammatory Conditions',   items: [] },
-  { category: 'Chronic Disease Management',             items: [] },
-];
+interface Props {
+  about:      SiteContent['about'];
+  approach:   SiteContent['approach'];
+  conditions: SiteContent['conditions']['items'];
+}
 
-const whyChoose = [
-  'HCPC Registered Dietitian',
-  '14+ Years Clinical Experience',
-  'Evidence-Based Nutrition Advice',
-  'Integrative Lifestyle Approach',
-  'Specialist Oncology Experience',
-  'Personalised One-to-One Care',
-  'South Asian Nutrition & Lifestyle Expertise',
-  'Experience Supporting Clients Across the UK & Internationally',
-];
-
-export default function About() {
+export default function About({ about, approach, conditions }: Props) {
   return (
     <section id="about" className="py-16 md:py-24 bg-white">
       <div className="max-w-7xl mx-auto px-6">
@@ -69,10 +28,10 @@ export default function About() {
           {/* ── Left: Meet Prachi ── */}
           <div>
             <p className="section-label">About</p>
-            <h2 className="section-heading text-4xl mb-1 text-left">Prachi Acharekar</h2>
-            <p className="font-sans text-sage-600 text-base mb-1">HCPC Registered Dietitian</p>
+            <h2 className="section-heading text-4xl mb-1 text-left">{about.name}</h2>
+            <p className="font-sans text-sage-600 text-base mb-1">{about.role}</p>
             <p className="font-sans text-sage-600 text-sm mb-8">
-              14+ Years Clinical Experience&nbsp;&nbsp;|&nbsp;&nbsp;Founder, The Integrative Dietitian
+              {about.summary.replaceAll(' | ', '\u00a0\u00a0|\u00a0\u00a0')}
             </p>
 
             <div className="mb-8 rounded-2xl overflow-hidden border border-sage-100 shadow-sm">
@@ -85,45 +44,14 @@ export default function About() {
               />
             </div>
 
-            <p className="font-sans text-sage-700 text-base leading-relaxed mb-5">
-              I am an HCPC Registered Dietitian with over 14 years of experience in clinical
-              nutrition and integrative lifestyle medicine approaches, supporting individuals across
-              a wide range of health conditions including metabolic health, gut health concerns,
-              women&apos;s health, weight management, oncology (cancer) and chronic health conditions.
-            </p>
-            <p className="font-sans text-sage-700 text-base leading-relaxed mb-5">
-              My approach combines evidence-based nutrition with practical lifestyle strategies,
-              recognising that health is influenced by much more than food alone. Sleep, movement,
-              stress, emotional wellbeing and daily habits all play an important role in achieving
-              lasting health outcomes.
-            </p>
-            <p className="font-sans text-sage-700 text-base leading-relaxed mb-10">
-              Through The Integrative Dietitian, my goal is to help individuals make sustainable
-              changes that fit their lifestyle and support long-term wellbeing.
-            </p>
+            <div className="mb-10">
+              <Paragraphs text={about.bio} className="font-sans text-sage-700 text-base leading-relaxed" />
+            </div>
 
             <h3 className="font-serif text-xl text-sage-800 mb-4">
-              Clinical Experience &amp; Global Reach
+              {about.experienceHeading}
             </h3>
-            <p className="font-sans text-sage-700 text-base leading-relaxed mb-5">
-              Throughout my career, I have worked across clinical nutrition, oncology care,
-              metabolic health and integrative healthcare settings.
-            </p>
-            <p className="font-sans text-sage-700 text-base leading-relaxed mb-5">
-              In a previous senior clinical role, I managed a global caseload through remote
-              consultations and lifestyle coaching, supporting individuals across the UK, US, Canada,
-              Europe, UAE, Singapore and India.
-            </p>
-            <p className="font-sans text-sage-700 text-base leading-relaxed mb-5">
-              I also led the oncology nutrition and lifestyle service, supporting individuals through
-              cancer treatment, recovery and long-term wellbeing as part of a multidisciplinary
-              approach.
-            </p>
-            <p className="font-sans text-sage-700 text-base leading-relaxed">
-              Working with clients from diverse cultural backgrounds has strengthened my ability to
-              provide personalised, practical and culturally relevant nutrition support that fits
-              real life, rather than restrictive diets or one-size-fits-all plans.
-            </p>
+            <Paragraphs text={about.experience} className="font-sans text-sage-700 text-base leading-relaxed" />
 
             <div className="mt-10 pt-6 border-t border-sage-100">
               <p className="font-sans text-xs uppercase tracking-widest text-sage-600 mb-4">
@@ -141,17 +69,11 @@ export default function About() {
           <div>
             <p className="section-label">My Approach</p>
             <h3 className="font-serif text-3xl text-sage-800 leading-snug mb-5">
-              Your Lifestyle Is the Blueprint of Your Health
+              {approach.heading}
             </h3>
-            <p className="font-sans text-sage-700 text-base leading-relaxed mb-8">
-              Many health concerns are influenced by more than nutrition alone. Sleep quality,
-              exercise and movement, stress levels, emotional wellbeing and daily habits all play
-              a significant role in how we feel and function. As The Integrative Dietitian, I take
-              a whole-person approach, exploring how these factors interact to influence your health
-              and wellbeing. Together, we identify the key drivers affecting your symptoms and
-              develop personalised, sustainable strategies that support lasting change. Because
-              lasting health is not built on food alone, but shaped by the way we live every day.
-            </p>
+            <div className="mb-8">
+              <Paragraphs text={approach.intro} className="font-sans text-sage-700 text-base leading-relaxed" />
+            </div>
 
             {/* Blueprint image — between approach paragraph and blueprint heading */}
             <div className="rounded-xl overflow-hidden border border-sage-100 mb-10">
@@ -165,20 +87,17 @@ export default function About() {
             </div>
 
             <h3 className="font-serif text-2xl text-sage-800 mb-4">
-              The Integrative Health Blueprint
+              {approach.blueprintHeading}
             </h3>
-            <p className="font-sans text-sage-700 text-base leading-relaxed mb-8">
-              The Integrative Health Blueprint is the framework that guides the way I work with
-              clients. It recognises that lasting health is influenced by multiple interconnected
-              factors and not nutrition alone. By addressing these key areas together, we can create
-              a personalised and sustainable approach that supports long-term wellbeing.
-            </p>
+            <div className="mb-8">
+              <Paragraphs text={approach.blueprintIntro} className="font-sans text-sage-700 text-base leading-relaxed" />
+            </div>
 
             {/* Blueprint pillars with icons */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-8">
-              {blueprintPillars.map((p) => (
-                <div key={p.title} className="flex gap-3 items-start">
-                  <Image src={p.icon} alt={p.title} width={40} height={40} className="w-10 h-10 flex-shrink-0 object-contain" />
+              {approach.pillars.map((p, i) => (
+                <div key={i} className="flex gap-3 items-start">
+                  <Image src={PILLAR_ICONS[i]} alt="" width={40} height={40} className="w-10 h-10 flex-shrink-0 object-contain" />
                   <div>
                     <p className="font-serif text-sage-800 text-sm mb-0.5">{p.title}</p>
                     <p className="font-sans text-sage-600 text-sm leading-relaxed">{p.desc}</p>
@@ -188,9 +107,7 @@ export default function About() {
             </div>
 
             <p className="font-sans text-sage-700 text-base leading-relaxed border-l-2 border-sage-300 pl-4 italic">
-              When nutrition, exercise and movement, sleep and emotional wellbeing work together,
-              supported by sustainable behaviour change, they create the foundation for better
-              health, improved wellbeing and lasting results.
+              {approach.closing}
             </p>
           </div>
         </div>
@@ -234,7 +151,7 @@ export default function About() {
             <h2 className="section-heading text-4xl">Why Clients Choose to Work With Me</h2>
           </div>
           <div className="grid sm:grid-cols-2 gap-3 max-w-3xl mx-auto">
-            {whyChoose.map((item) => (
+            {about.whyChoose.map((item) => (
               <div key={item} className="flex items-start gap-3">
                 <span className="text-sage-600 font-bold flex-shrink-0">✔</span>
                 <span className="font-sans text-sage-700 text-base">{item}</span>

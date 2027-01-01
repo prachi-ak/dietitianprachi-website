@@ -1,6 +1,7 @@
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import Link from 'next/link';
+import { getContent } from '@/lib/content';
 
 export const metadata = {
   title: 'Privacy Policy | Dietitian Prachi',
@@ -10,7 +11,7 @@ export const metadata = {
 const sections = [
   {
     title: 'Who We Are',
-    body: 'This website is operated by Prachi Acharekar, trading as Prachi | The Integrative Dietitian. Prachi Acharekar is the data controller responsible for your personal data under UK data protection law. If you have any questions about how your data is collected, stored, or used, please contact us at prachi@dietitianprachi.com.',
+    body: 'This website is operated by Prachi Acharekar, trading as Prachi | The Integrative Dietitian. Prachi Acharekar is the data controller responsible for your personal data under UK data protection law. If you have any questions about how your data is collected, stored, or used, please contact us at {email}.',
   },
   {
     title: 'What Data We Collect',
@@ -42,7 +43,9 @@ const sections = [
   },
 ];
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const { contact } = await getContent();
+
   return (
     <>
       <Navbar />
@@ -55,7 +58,7 @@ export default function PrivacyPage() {
             {sections.map((s, i) => (
               <section key={i}>
                 <h2 className="font-serif text-xl text-sage-800 mb-3">{s.title}</h2>
-                <p className="font-sans text-sage-700 text-base leading-relaxed">{s.body}</p>
+                <p className="font-sans text-sage-700 text-base leading-relaxed">{s.body.replace('{email}', contact.email)}</p>
               </section>
             ))}
           </div>

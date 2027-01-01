@@ -1,7 +1,8 @@
 import { Mail, Linkedin, Instagram } from 'lucide-react';
 import ContactForm from './ContactForm';
+import type { SiteContent } from '@/data/content';
 
-export default function Contact() {
+export default function Contact({ content }: { content: SiteContent['contact'] }) {
   return (
     <section id="contact" className="py-16 md:py-24 bg-sage-50">
       <div className="max-w-6xl mx-auto px-6">
@@ -10,14 +11,12 @@ export default function Contact() {
             <p className="section-label">Contact</p>
             <h2 className="section-heading text-4xl mb-6">Get in Touch</h2>
             <p className="font-sans text-sage-600 text-base leading-relaxed mb-8">
-              For any questions not covered in the FAQ, or to discuss a corporate nutrition
-              programme, please reach out directly. Prachi aims to respond within one business
-              day.
+              {content.intro}
             </p>
 
             <div className="flex flex-col gap-5">
               <a
-                href="mailto:prachi@dietitianprachi.com"
+                href={`mailto:${content.email}`}
                 className="flex items-center gap-4 group"
               >
                 <div className="w-10 h-10 rounded-full bg-sage-100 border border-sage-200 flex items-center justify-center flex-shrink-0 group-hover:bg-sage-200 transition-colors">
@@ -26,13 +25,13 @@ export default function Contact() {
                 <div>
                   <p className="font-sans text-xs text-sage-600 uppercase tracking-widest mb-0.5">Email</p>
                   <p className="font-sans text-sm text-sage-700 group-hover:text-sage-500 transition-colors">
-                    prachi@dietitianprachi.com
+                    {content.email}
                   </p>
                 </div>
               </a>
 
               <a
-                href="https://www.linkedin.com/in/prachi-acharekar-97a45133/"
+                href={content.linkedinUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-4 group"
@@ -43,13 +42,13 @@ export default function Contact() {
                 <div>
                   <p className="font-sans text-xs text-sage-600 uppercase tracking-widest mb-0.5">LinkedIn</p>
                   <p className="font-sans text-sm text-sage-700 group-hover:text-sage-500 transition-colors">
-                    Prachi Acharekar
+                    {content.linkedinName}
                   </p>
                 </div>
               </a>
 
               <a
-                href="https://www.instagram.com/prachi.acharekar?igsh=czdjYTdkM3Qyb2R2"
+                href={content.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-4 group"
@@ -60,7 +59,7 @@ export default function Contact() {
                 <div>
                   <p className="font-sans text-xs text-sage-600 uppercase tracking-widest mb-0.5">Instagram</p>
                   <p className="font-sans text-sm text-sage-700 group-hover:text-sage-500 transition-colors">
-                    @prachi.acharekar
+                    {content.instagramHandle}
                   </p>
                 </div>
               </a>
@@ -69,7 +68,7 @@ export default function Contact() {
 
           <div className="bg-white border border-sage-100 rounded-lg p-8">
             <h3 className="font-serif text-sage-800 text-xl mb-6">Send a Message</h3>
-            <ContactForm />
+            <ContactForm email={content.email} />
           </div>
         </div>
       </div>

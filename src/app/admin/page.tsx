@@ -1,8 +1,9 @@
-import { cookies } from 'next/headers';
 import { getAllBookings } from '@/lib/bookings';
 import AdminClient from './AdminClient';
 import { adminLogin } from './actions';
-import { SESSION_COOKIE, isAdminConfigured, isValidSession } from '@/lib/adminSession';
+import { isAdminConfigured } from '@/lib/adminSession';
+import { isSignedIn } from '@/lib/adminAuth';
+import AdminShell from './AdminShell';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,16 +23,18 @@ export default async function AdminPage({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  const session = (await cookies()).get(SESSION_COOKIE)?.value;
-
-  if (!isValidSession(session)) {
+  if (!(await isSignedIn())) {
     const { error } = await searchParams;
     return <AdminLogin error={ERRORS[isAdminConfigured() ? error ?? '' : 'setup']} />;
   }
 
   const bookings = await getAllBookings();
 
-  return <AdminClient bookings={bookings} />;
+  return (
+    <AdminShell active="bookings" title="Booking Dashboard">
+      <AdminClient bookings={bookings} />
+    </AdminShell>
+  );
 }
 
 function AdminLogin({ error }: { error?: string }) {

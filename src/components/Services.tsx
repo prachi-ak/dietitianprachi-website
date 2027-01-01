@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { services } from '@/data/content';
+import Paragraphs from './Paragraphs';
+import type { SiteContent } from '@/data/content';
+import type { Service } from '@/lib/content';
 import { Clock, CheckCircle2, Info } from 'lucide-react';
 
 const paidGroups = [
@@ -8,7 +10,13 @@ const paidGroups = [
   { key: 'oncology', label: 'Specialist Cancer (Oncology) Nutrition & Lifestyle Support',    image: '/cancer-image.png' },
 ] as const;
 
-export default function Services() {
+interface Props {
+  intro:     string;
+  services:  Service[];
+  programme: SiteContent['programme'];
+}
+
+export default function Services({ intro, services, programme }: Props) {
   const discoveryCall = services.find((s) => s.group === 'discovery');
 
   return (
@@ -18,8 +26,7 @@ export default function Services() {
           <p className="section-label">Services</p>
           <h2 className="section-heading text-4xl mb-4">How We Work Together</h2>
           <p className="font-sans text-sage-600 max-w-xl mx-auto text-base leading-relaxed">
-            Online Consultations Across the UK &amp; Internationally (where appropriate).
-            Face-to-Face Consultations in Selected London Locations.
+            {intro}
           </p>
         </div>
 
@@ -125,7 +132,7 @@ export default function Services() {
                   ))}
                 </div>
 
-                {'conditions' in (initialService ?? {}) && initialService?.conditions && (
+                {initialService?.conditions && (
                   <div className="mt-6 bg-white border border-sage-100 rounded-lg p-6">
                     <div className="flex items-center gap-2 mb-4">
                       <Info size={15} className="text-sage-400 flex-shrink-0" />
@@ -165,32 +172,19 @@ export default function Services() {
               Signature Programme
             </span>
             <h3 className="font-serif text-3xl text-sage-800 mb-2">
-              The Integrative Health Blueprint Programme
+              {programme.title}
             </h3>
-            <p className="font-sans text-sage-600 text-sm mb-6">A 3-Month Personalised Nutrition &amp; Lifestyle Coaching Programme</p>
+            <p className="font-sans text-sage-600 text-sm mb-6">{programme.subtitle}</p>
 
-            <p className="font-sans text-sage-600 text-base leading-relaxed mb-4 max-w-3xl">
-              For individuals seeking structured, personalised support and accountability to create meaningful, lasting improvements in their health and wellbeing.
-            </p>
-            <p className="font-sans text-sage-600 text-base leading-relaxed mb-4 max-w-3xl">
-              If you have tried diets, nutrition plans, or wellness programmes before but struggled to create lasting change, this programme is designed differently.
-            </p>
-            <p className="font-sans text-sage-600 text-base leading-relaxed mb-8 max-w-3xl">
-              The Integrative Health Blueprint Programme is my signature 3-month coaching programme that combines personalised, evidence-based nutrition with lifestyle strategies to help you improve your health in a sustainable and realistic way. Rather than focusing on food alone, we work across five interconnected pillars of health to create the foundation for better energy, improved metabolic health, digestive wellbeing, weight management, hormone balance, resilience, and long-term health outcomes.
-            </p>
+            <div className="mb-8">
+              <Paragraphs text={programme.intro} className="font-sans text-sage-600 text-base leading-relaxed max-w-3xl" />
+            </div>
 
             <div className="grid md:grid-cols-2 gap-10 mb-10">
               <div>
                 <p className="font-sans text-xs uppercase tracking-widest text-sage-600 mb-4">What&apos;s Included</p>
                 <ul className="space-y-2.5">
-                  {[
-                    'Comprehensive health, nutrition and lifestyle assessment',
-                    'Review and interpretation of existing laboratory results',
-                    'Personalised nutrition and lifestyle plan tailored to your health goals',
-                    'Weekly coaching and accountability check-ins',
-                    'Ongoing support between sessions via WhatsApp',
-                    'Continuous plan refinement based on your progress',
-                  ].map((item, i) => (
+                  {programme.included.map((item, i) => (
                     <li key={i} className="flex items-start gap-2.5">
                       <CheckCircle2 size={15} className="text-sage-400 flex-shrink-0 mt-0.5" />
                       <span className="font-sans text-sm text-sage-700">{item}</span>
@@ -200,15 +194,9 @@ export default function Services() {
               </div>
 
               <div>
-                <p className="font-sans text-xs uppercase tracking-widest text-sage-600 mb-4">Five Pillars of Health</p>
+                <p className="font-sans text-xs uppercase tracking-widest text-sage-600 mb-4">Pillars of Health</p>
                 <ul className="space-y-2.5">
-                  {[
-                    'Personalised, Evidence-Based Nutrition',
-                    'Exercise & Movement',
-                    'Restorative Sleep',
-                    'Stress & Emotional Wellbeing',
-                    'Sustainable Behaviour Change',
-                  ].map((item, i) => (
+                  {programme.pillars.map((item, i) => (
                     <li key={i} className="flex items-start gap-2.5">
                       <CheckCircle2 size={15} className="text-sage-400 flex-shrink-0 mt-0.5" />
                       <span className="font-sans text-sm text-sage-700">{item}</span>
@@ -222,13 +210,7 @@ export default function Services() {
               <p className="font-sans text-xs uppercase tracking-widest text-sage-600 mb-4">Who Is This Programme For?</p>
               <p className="font-sans text-sm text-sage-600 leading-relaxed mb-3">This programme is ideal for individuals who:</p>
               <ul className="space-y-2.5">
-                {[
-                  'Want a personalised and evidence-based approach to improving their health',
-                  'Are looking for support with metabolic health, gut health, women\'s health, weight management, cancer care, or recovery',
-                  'Feel overwhelmed by conflicting health information',
-                  'Are looking for expert guidance, accountability, and ongoing support',
-                  'Are ready to make meaningful and sustainable lifestyle changes',
-                ].map((item, i) => (
+                {programme.idealFor.map((item, i) => (
                   <li key={i} className="flex items-start gap-2.5">
                     <CheckCircle2 size={15} className="text-sage-400 flex-shrink-0 mt-0.5" />
                     <span className="font-sans text-sm text-sage-700">{item}</span>
@@ -238,12 +220,9 @@ export default function Services() {
             </div>
 
             <div className="border-t border-sage-100 pt-8">
-              <p className="font-sans text-sage-600 text-sm leading-relaxed mb-2">
-                The first step is a complimentary 15-minute Discovery Call. This allows us to discuss your health goals, current challenges, and whether the programme is the right fit for your needs.
-              </p>
-              <p className="font-sans text-sage-600 text-sm leading-relaxed mb-6">
-                To learn more about the Integrative Health Blueprint Programme and how it may support your health journey, book a complimentary Discovery Call. Prefer to ask a question first? Feel free to get in touch.
-              </p>
+              <div className="mb-6">
+                <Paragraphs text={programme.nextSteps} className="font-sans text-sage-600 text-sm leading-relaxed" />
+              </div>
               <div className="flex flex-wrap gap-3">
                 <Link
                   href="/book?service=discovery-call"

@@ -6,7 +6,7 @@ const FIELD =
   'w-full border border-sage-200 rounded px-4 py-2.5 text-sm font-sans text-sage-800 bg-white focus:outline-none focus:border-sage-400 transition-colors';
 const LABEL = 'font-sans text-xs text-sage-600 uppercase tracking-widest block mb-1.5';
 
-export default function ContactForm() {
+export default function ContactForm({ email }: { email: string }) {
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error,  setError]  = useState('');
 
@@ -56,7 +56,7 @@ export default function ContactForm() {
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
       {error && (
         <p role="alert" className="font-sans text-sm text-red-700">
-          {error} You can also email prachi@dietitianprachi.com.
+          {error} You can also email {email}.
         </p>
       )}
       <button

@@ -2,15 +2,15 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, Quote } from 'lucide-react';
-import { testimonials } from '@/data/content';
+import type { SiteContent } from '@/data/content';
 
-export default function Testimonials() {
+export default function Testimonials({ items: testimonials }: SiteContent['testimonials']) {
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
 
   const next = useCallback(() => {
     setCurrent((c) => (c + 1) % testimonials.length);
-  }, []);
+  }, [testimonials.length]);
 
   const prev = () => {
     setCurrent((c) => (c - 1 + testimonials.length) % testimonials.length);

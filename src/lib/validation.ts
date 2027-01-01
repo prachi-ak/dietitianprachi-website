@@ -6,7 +6,7 @@ export function isValidEmail(value: string): boolean {
 }
 
 // Returns trimmed text, or null if it is not a string or is too long
-function cleanText(value: unknown, maxLength: number, multiline = false): string | null {
+export function cleanText(value: unknown, maxLength: number, multiline = false): string | null {
   if (value === undefined || value === null) return '';
   if (typeof value !== 'string') return null;
   // eslint-disable-next-line no-control-regex

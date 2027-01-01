@@ -34,13 +34,7 @@ export default function AdminClient({ bookings }: { bookings: Booking[] }) {
   };
 
   return (
-    <div className="min-h-screen bg-sage-50">
-      <div className="max-w-5xl mx-auto px-6 py-10">
-        <div className="mb-8">
-          <p className="font-serif text-2xl text-sage-900">Booking Dashboard</p>
-          <p className="font-sans text-sm text-sage-600 mt-1">Dietitian Prachi Admin</p>
-        </div>
-
+    <>
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
           {(Object.entries(counts) as [Filter, number][]).map(([key, count]) => (
             <button
@@ -129,7 +123,6 @@ export default function AdminClient({ bookings }: { bookings: Booking[] }) {
             ))}
           </div>
         )}
-      </div>
-    </div>
+    </>
   );
 }

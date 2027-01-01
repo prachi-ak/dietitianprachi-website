@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { CheckCircle2, Info } from 'lucide-react';
 import { getBookingById, getBookingByStripeSession } from '@/lib/bookings';
 import { stripe } from '@/lib/stripe';
+import { getContent } from '@/lib/content';
+import { defaultContent } from '@/data/content';
 
 export const metadata = {
   title:  'Your Booking | Dietitian Prachi',
@@ -25,7 +27,7 @@ const CONTENT: Record<Outcome, { title: string; message: string }> = {
   },
   unknown: {
     title:   'We Could Not Find That Booking',
-    message: 'If you have just booked, please check your email for a confirmation. If nothing arrives, contact prachi@dietitianprachi.com before booking again.',
+    message: 'If you have just booked, please check your email for a confirmation. If nothing arrives, contact {email} before booking again.',
   },
 };
 
@@ -58,6 +60,7 @@ export default async function SuccessPage({
   const { booking, session_id } = await searchParams;
   const outcome = await getOutcome(booking, session_id);
   const { title, message } = CONTENT[outcome];
+  const { contact } = await getContent().catch(() => defaultContent);
   const Icon = outcome === 'free' || outcome === 'paid' ? CheckCircle2 : Info;
 
   return (
@@ -69,7 +72,7 @@ export default async function SuccessPage({
 
         <h1 className="font-serif text-3xl text-sage-900 mb-4">{title}</h1>
 
-        <p className="font-sans text-sage-600 leading-relaxed mb-4">{message}</p>
+        <p className="font-sans text-sage-600 leading-relaxed mb-4">{message.replace('{email}', contact.email)}</p>
 
         {(outcome === 'free' || outcome === 'paid') && (
           <p className="font-sans text-sage-600 text-sm leading-relaxed mb-8">

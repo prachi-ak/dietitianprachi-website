@@ -1,17 +1,19 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { blogs } from '@/data/content';
+import { getPublishedPosts } from '@/lib/content';
+import { formatPostDate, readTime } from '@/lib/article';
+import { ARTICLE_STYLES } from '@/components/articleStyles';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { ChevronLeft } from 'lucide-react';
 
 export async function generateStaticParams() {
-  return blogs.map((b) => ({ slug: b.slug }));
+  return (await getPublishedPosts()).map((b) => ({ slug: b.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const post = blogs.find((b) => b.slug === slug);
+  const post = (await getPublishedPosts()).find((b) => b.slug === slug);
   if (!post) return {};
   return {
     title:       `${post.title} | Dietitian Prachi`,
@@ -23,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const post = blogs.find((b) => b.slug === slug);
+  const post = (await getPublishedPosts()).find((b) => b.slug === slug);
   if (!post) notFound();
 
   return (
@@ -39,9 +41,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           </Link>
 
           <div className="flex items-center gap-3 mb-4 font-sans text-xs text-sage-600">
-            <span>{post.date}</span>
+            <span>{formatPostDate(post.date)}</span>
             <span>·</span>
-            <span>{post.readTime}</span>
+            <span>{readTime(post.content)}</span>
           </div>
 
           <h1 className="font-serif text-4xl text-sage-900 mb-10 leading-snug">
@@ -49,10 +51,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           </h1>
 
           <div
-            className="prose prose-sage font-sans text-sage-700 leading-relaxed max-w-none
-              [&_p]:mb-5 [&_p]:text-base
-              [&_h2]:font-serif [&_h2]:text-2xl [&_h2]:text-sage-800 [&_h2]:mt-10 [&_h2]:mb-4
-              [&_h3]:font-serif [&_h3]:text-xl [&_h3]:text-sage-800 [&_h3]:mt-8 [&_h3]:mb-3"
+            className={ARTICLE_STYLES}
             dangerouslySetInnerHTML={{ __html: post.content }}
           />
 

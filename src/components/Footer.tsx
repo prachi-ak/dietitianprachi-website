@@ -1,8 +1,11 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { Linkedin, Instagram } from 'lucide-react';
+import { getContent } from '@/lib/content';
 
-export default function Footer() {
+export default async function Footer() {
+  const { contact } = await getContent();
+
   return (
     <footer className="bg-sage-900 text-white py-10 md:py-14">
       <div className="max-w-7xl mx-auto px-6">
@@ -18,11 +21,10 @@ export default function Footer() {
               />
             </div>
             <p className="font-sans text-sage-300 text-sm leading-relaxed">
-              Evidence-based, personalised nutrition and lifestyle care by Prachi Acharekar,
-              HCPC Registered Dietitian.
+              {contact.footerText}
             </p>
             <p className="font-sans text-sage-400 text-xs mt-3">
-              HCPC Registered Dietitian &bull; BDA Full Member
+              {contact.footerMemberships}
             </p>
           </div>
 
@@ -53,7 +55,7 @@ export default function Footer() {
             <p className="font-sans text-xs uppercase tracking-widest text-sage-400 mb-4">Connect</p>
             <div className="flex gap-3">
               <a
-                href="https://www.linkedin.com/in/prachi-acharekar-97a45133/"
+                href={contact.linkedinUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-9 h-9 rounded-full border border-sage-700 flex items-center justify-center hover:border-sage-400 hover:bg-sage-800 transition-colors"
@@ -62,7 +64,7 @@ export default function Footer() {
                 <Linkedin size={15} />
               </a>
               <a
-                href="https://www.instagram.com/prachi.acharekar?igsh=czdjYTdkM3Qyb2R2"
+                href={contact.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-9 h-9 rounded-full border border-sage-700 flex items-center justify-center hover:border-sage-400 hover:bg-sage-800 transition-colors"

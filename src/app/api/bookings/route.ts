@@ -5,7 +5,7 @@ import { confirmBooking } from '@/lib/confirmBooking';
 import { getOpenSlots } from '@/lib/availability';
 import { clientIp, withinLimit } from '@/lib/rateLimit';
 import { parseClientDetails, readJsonObject } from '@/lib/validation';
-import { services } from '@/data/content';
+import { getLatestContent, listServices } from '@/lib/content';
 
 const HOUR = 60 * 60;
 
@@ -18,8 +18,12 @@ export async function POST(req: NextRequest) {
     const body = await readJsonObject(req);
     if (!body) return fail('Invalid request.', 400);
 
-    const service = services.find((s) => s.id === body.serviceId);
+    const service = listServices(await getLatestContent()).find((s) => s.id === body.serviceId);
     if (!service) return fail('Invalid service.', 400);
+    // Never charge a different amount from the one the client was shown
+    if (body.price !== service.price) {
+      return fail('The price of this service has just changed. Please refresh the page to see the new price.', 412);
+    }
 
     const details = parseClientDetails(body);
     if (!details.ok) return fail(details.error, 400);

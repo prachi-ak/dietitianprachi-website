@@ -1,8 +1,11 @@
 import Link from 'next/link';
-import { blogs } from '@/data/content';
+import type { Post } from '@/data/content';
+import { formatPostDate, readTime } from '@/lib/article';
 import { ArrowRight } from 'lucide-react';
 
-export default function Blog() {
+export default function Blog({ posts }: { posts: Post[] }) {
+  if (posts.length === 0) return null;
+
   return (
     <section id="blog" className="py-16 md:py-24 bg-sage-50">
       <div className="max-w-7xl mx-auto px-6">
@@ -20,7 +23,7 @@ export default function Blog() {
         </div>
 
         <div className="grid gap-6 max-w-2xl mx-auto w-full">
-          {blogs.map((post) => (
+          {posts.map((post) => (
             <article
               key={post.slug}
               className="bg-white border border-sage-100 rounded-lg overflow-hidden hover:shadow-md transition-shadow"
@@ -28,9 +31,9 @@ export default function Blog() {
               <div className="h-2 bg-sage-200" />
               <div className="p-8">
                 <div className="flex items-center gap-3 mb-4 font-sans text-sm text-sage-600">
-                  <span>{post.date}</span>
+                  <span>{formatPostDate(post.date)}</span>
                   <span>·</span>
-                  <span>{post.readTime}</span>
+                  <span>{readTime(post.content)}</span>
                 </div>
                 <h3 className="font-serif text-sage-800 text-2xl mb-3 leading-snug">
                   {post.title}

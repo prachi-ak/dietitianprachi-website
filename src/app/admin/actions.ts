@@ -28,3 +28,8 @@ export async function adminLogin(formData: FormData) {
   });
   redirect('/admin');
 }
+
+export async function adminLogout() {
+  (await cookies()).delete(SESSION_COOKIE);
+  redirect('/admin');
+}

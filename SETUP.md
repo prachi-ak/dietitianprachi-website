@@ -157,7 +157,7 @@ src/
     book/page.tsx         — Multi-step booking flow
     book/success/         — Post-booking confirmation
     blog/                 — Blog listing and individual posts
-    admin/                — Booking management dashboard
+    admin/                — Bookings, website text editor and blog editor
     api/
       availability/       — List open time slots
       bookings/           — Create bookings, and release unpaid ones
@@ -166,20 +166,42 @@ src/
       stripe/checkout/    — Create Stripe Checkout session
       stripe/webhook/     — Handle Stripe payment confirmation
   components/             — All UI components
-  data/content.ts         — Services, FAQs, blog posts (edit here)
+  data/content.ts         — Original website text and blog post (used until edited in /admin)
   lib/
     schedule.ts           — Opening hours, slots and appointment lengths (edit here)
     availability.ts       — Works out which slots are open
+    content.ts            — Reads and saves the website text and blog posts
+    contentSchema.ts      — Which text can be edited in /admin, and its limits
+    article.ts            — Cleans up and formats blog articles
+    publish.ts            — Updates the public pages after an edit
     bookings.ts           — Booking storage (Upstash Redis) and slot holds
     confirmBooking.ts     — Confirms a booking: calendar event and emails
     email.ts              — Email sending
     stripe.ts             — Stripe client
+tests/                      — Unit tests (npm test)
 ```
+
+## Tests
+
+Run `npm test` before pushing. It takes a few seconds and covers booking, payments, reminders, emails, the admin login and the content editor. Use `npm run test:watch` to rerun tests while you work.
+
+The tests use an in-memory database, a pretend mail server and fake keys, and they cannot use the network. They never read `.env.local`, so they are safe to run at any time.
 
 ## Customising content
 
-- **Services, FAQs, blog posts**: edit `src/data/content.ts`
+- **Website text, prices, FAQs, testimonials, contact details**: sign in at `/admin` and choose "Website text"
+- **Blog posts**: sign in at `/admin` and choose "Blog"
+- **Terms and privacy pages**: edit `src/app/terms/page.tsx` and `src/app/privacy/page.tsx`. The terms shown before booking are in `src/app/book/BookingForm.tsx`
 - **Colours**: edit `tailwind.config.ts`
 - **Email templates**: edit `src/lib/email.ts`
 - **Available time slots and closing time**: edit `src/lib/schedule.ts`
 - **How far ahead clients can book**: edit `BOOKABLE_WEEKDAYS` in the same file
+
+### How edits reach the website
+
+Edits are saved in Upstash Redis. The public pages are static files, so visitors never wait for the database. Saving in `/admin` rebuilds them in the background within a few seconds.
+
+- Once a section has been edited in `/admin`, changing its text in `src/data/content.ts` has no effect, because the saved version is used. "Restore original text" goes back to the file.
+- To make a new piece of text editable, add it to `src/data/content.ts` and to `src/lib/contentSchema.ts`.
+- Every deployment that uses the same Redis database shares the same text, bookings and blog posts. Use a separate database for previews and local development.
+- If Redis variables are set but the database cannot be reached, `npm run build` stops with an error, so an old version of the text is never published.

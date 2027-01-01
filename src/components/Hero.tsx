@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import type { SiteContent } from '@/data/content';
 
-export default function Hero() {
+export default function Hero({ content }: { content: SiteContent['hero'] }) {
   return (
     <section className="relative min-h-screen flex items-center bg-sage-50 overflow-hidden">
       <div
@@ -15,7 +16,7 @@ export default function Hero() {
 
       <div className="relative max-w-7xl mx-auto px-6 pt-24 md:pt-36 pb-12 md:pb-20 grid md:grid-cols-2 gap-8 md:gap-16 items-center">
         <div>
-          <p className="section-label mb-4 text-center md:text-left">Prachi Acharekar · HCPC Registered Dietitian</p>
+          <p className="section-label mb-4 text-center md:text-left">{content.label}</p>
 
           {/* Heading alignment on desktop: md:text-center = centred, md:text-left = left */}
           <h1 className="font-serif text-4xl md:text-5xl lg:text-6xl text-sage-800 leading-[1.1] mb-3 md:text-center">
@@ -24,22 +25,15 @@ export default function Hero() {
           </h1>
 
           <p className="font-serif text-xl md:text-2xl text-sage-600 italic mb-7 leading-snug max-w-lg text-center md:text-left">
-            Evidence-Based Nutrition &amp; Lifestyle Support for Lasting Health
+            {content.tagline}
           </p>
 
           <p className="font-sans text-sage-700 text-base leading-relaxed mb-6 max-w-lg">
-            Supporting individuals with metabolic health concerns, digestive health conditions,
-            PCOS, menopause, weight management, cancer recovery and chronic health conditions
-            through personalised nutrition and lifestyle strategies that fit real life.
+            {content.intro}
           </p>
 
           <ul className="flex flex-col gap-2.5 mb-10">
-            {[
-              'HCPC Registered Dietitian',
-              '14+ Years Clinical Experience',
-              'Online Consultations Across the UK & Internationally (where appropriate)',
-              'Face-to-Face Consultations in Selected London Locations',
-            ].map((item) => (
+            {content.highlights.map((item) => (
               <li key={item} className="flex items-start gap-2.5 font-sans text-sm text-sage-700">
                 <span className="text-sage-600 font-bold flex-shrink-0 mt-0.5">✔</span>
                 {item}

@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { blogs } from '@/data/content';
+import { getPublishedPosts } from '@/lib/content';
+import { formatPostDate, readTime } from '@/lib/article';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { ArrowRight } from 'lucide-react';
@@ -10,7 +11,9 @@ export const metadata = {
   alternates: { canonical: '/blog' },
 };
 
-export default function BlogPage() {
+export default async function BlogPage() {
+  const posts = await getPublishedPosts();
+
   return (
     <>
       <Navbar />
@@ -22,15 +25,18 @@ export default function BlogPage() {
           </div>
 
           <div className="flex flex-col gap-8">
-            {blogs.map((post) => (
+            {posts.length === 0 && (
+              <p className="font-sans text-sage-600 text-base">New articles are on their way.</p>
+            )}
+            {posts.map((post) => (
               <article
                 key={post.slug}
                 className="border-b border-sage-100 pb-8 last:border-none"
               >
                 <div className="flex items-center gap-3 mb-3 font-sans text-xs text-sage-600">
-                  <span>{post.date}</span>
+                  <span>{formatPostDate(post.date)}</span>
                   <span>·</span>
-                  <span>{post.readTime}</span>
+                  <span>{readTime(post.content)}</span>
                 </div>
                 <h2 className="font-serif text-2xl text-sage-800 mb-3 hover:text-sage-600 transition-colors">
                   <Link href={`/blog/${post.slug}`}>{post.title}</Link>

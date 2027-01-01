@@ -1,8 +1,9 @@
 import type { MetadataRoute } from 'next';
-import { blogs } from '@/data/content';
+import { getPublishedPosts } from '@/lib/content';
 import { SITE_URL } from '@/lib/site';
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  return ['', '/book', '/blog', ...blogs.map((b) => `/blog/${b.slug}`), '/privacy', '/terms']
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const posts = await getPublishedPosts();
+  return ['', '/book', '/blog', ...posts.map((b) => `/blog/${b.slug}`), '/privacy', '/terms']
     .map((path) => ({ url: `${SITE_URL}${path}` }));
 }
