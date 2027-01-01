@@ -5,6 +5,19 @@
 @layer base {
   :root {
     scroll-behavior: smooth;
+    scroll-padding-top: 5rem; /* height of the fixed navbar */
+  }
+
+  @media (min-width: 768px) {
+    :root {
+      scroll-padding-top: 7rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      scroll-behavior: auto;
+    }
   }
 
   html {
@@ -20,8 +33,16 @@
     outline-offset: 2px;
   }
 
-  p {
-    text-align: justify;
+  /* Justify body text only where lines are long enough not to leave wide gaps.
+     :where() keeps this easy to override with text-center and similar. */
+  @media (min-width: 1024px) {
+    :where(p.leading-relaxed) {
+      text-align: justify;
+    }
+
+    :where(.text-center p) {
+      text-align: inherit;
+    }
   }
 
   @media (max-width: 767px) {
@@ -33,7 +54,7 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-block bg-sage-400 hover:bg-sage-500 text-white px-7 py-3 rounded text-sm font-sans tracking-wide transition-colors duration-200;
+    @apply inline-block bg-sage-600 hover:bg-sage-700 text-white px-7 py-3 rounded text-sm font-sans tracking-wide transition-colors duration-200;
   }
 
   .btn-outline {
@@ -41,7 +62,7 @@
   }
 
   .section-label {
-    @apply uppercase tracking-[0.2em] text-sage-500 text-xs font-sans font-medium mb-3;
+    @apply uppercase tracking-[0.2em] text-sage-600 text-xs font-sans font-medium mb-3;
   }
 
   .section-heading {

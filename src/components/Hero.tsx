@@ -41,7 +41,7 @@ export default function Hero() {
               'Face-to-Face Consultations in Selected London Locations',
             ].map((item) => (
               <li key={item} className="flex items-start gap-2.5 font-sans text-sm text-sage-700">
-                <span className="text-sage-500 font-bold flex-shrink-0 mt-0.5">✔</span>
+                <span className="text-sage-600 font-bold flex-shrink-0 mt-0.5">✔</span>
                 {item}
               </li>
             ))}
@@ -70,7 +70,7 @@ export default function Hero() {
             </div>
             <div className="absolute -bottom-4 -left-4 bg-white border border-sage-100 rounded-2xl px-5 py-3 shadow-sm">
               <p className="font-serif text-sage-800 text-base leading-tight">Prachi Acharekar</p>
-              <p className="font-sans text-sage-500 text-xs tracking-widest uppercase mt-0.5">The Integrative Dietitian</p>
+              <p className="font-sans text-sage-600 text-xs tracking-widest uppercase mt-0.5">The Integrative Dietitian</p>
             </div>
           </div>
         </div>

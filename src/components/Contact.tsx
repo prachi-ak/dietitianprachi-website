@@ -1,4 +1,5 @@
 import { Mail, Linkedin, Instagram } from 'lucide-react';
+import ContactForm from './ContactForm';
 
 export default function Contact() {
   return (
@@ -23,7 +24,7 @@ export default function Contact() {
                   <Mail size={16} className="text-sage-600" />
                 </div>
                 <div>
-                  <p className="font-sans text-xs text-sage-400 uppercase tracking-widest mb-0.5">Email</p>
+                  <p className="font-sans text-xs text-sage-600 uppercase tracking-widest mb-0.5">Email</p>
                   <p className="font-sans text-sm text-sage-700 group-hover:text-sage-500 transition-colors">
                     prachi@dietitianprachi.com
                   </p>
@@ -40,7 +41,7 @@ export default function Contact() {
                   <Linkedin size={16} className="text-sage-600" />
                 </div>
                 <div>
-                  <p className="font-sans text-xs text-sage-400 uppercase tracking-widest mb-0.5">LinkedIn</p>
+                  <p className="font-sans text-xs text-sage-600 uppercase tracking-widest mb-0.5">LinkedIn</p>
                   <p className="font-sans text-sm text-sage-700 group-hover:text-sage-500 transition-colors">
                     Prachi Acharekar
                   </p>
@@ -57,7 +58,7 @@ export default function Contact() {
                   <Instagram size={16} className="text-sage-600" />
                 </div>
                 <div>
-                  <p className="font-sans text-xs text-sage-400 uppercase tracking-widest mb-0.5">Instagram</p>
+                  <p className="font-sans text-xs text-sage-600 uppercase tracking-widest mb-0.5">Instagram</p>
                   <p className="font-sans text-sm text-sage-700 group-hover:text-sage-500 transition-colors">
                     @prachi.acharekar
                   </p>
@@ -67,50 +68,8 @@ export default function Contact() {
           </div>
 
           <div className="bg-white border border-sage-100 rounded-lg p-8">
-            <p className="font-serif text-sage-800 text-xl mb-6">Send a Message</p>
-            <form
-              action="mailto:prachi@dietitianprachi.com"
-              method="get"
-              encType="text/plain"
-              className="flex flex-col gap-4"
-            >
-              <div>
-                <label className="font-sans text-xs text-sage-500 uppercase tracking-widest block mb-1.5">
-                  Name
-                </label>
-                <input
-                  type="text"
-                  name="name"
-                  required
-                  className="w-full border border-sage-200 rounded px-4 py-2.5 text-sm font-sans text-sage-800 bg-white focus:outline-none focus:border-sage-400 transition-colors"
-                />
-              </div>
-              <div>
-                <label className="font-sans text-xs text-sage-500 uppercase tracking-widest block mb-1.5">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  name="email"
-                  required
-                  className="w-full border border-sage-200 rounded px-4 py-2.5 text-sm font-sans text-sage-800 bg-white focus:outline-none focus:border-sage-400 transition-colors"
-                />
-              </div>
-              <div>
-                <label className="font-sans text-xs text-sage-500 uppercase tracking-widest block mb-1.5">
-                  Message
-                </label>
-                <textarea
-                  name="body"
-                  rows={4}
-                  required
-                  className="w-full border border-sage-200 rounded px-4 py-2.5 text-sm font-sans text-sage-800 bg-white focus:outline-none focus:border-sage-400 transition-colors resize-none"
-                />
-              </div>
-              <button type="submit" className="btn-primary w-full text-center">
-                Send Message
-              </button>
-            </form>
+            <h3 className="font-serif text-sage-800 text-xl mb-6">Send a Message</h3>
+            <ContactForm />
           </div>
         </div>
       </div>

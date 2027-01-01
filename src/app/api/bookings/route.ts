@@ -1,57 +1,65 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createBooking, updateBooking } from '@/lib/bookings';
-import { sendClientReceiptEmail, sendAdminNotificationEmail } from '@/lib/email';
-import { createCalendarEvent, isGoogleCalendarConfigured } from '@/lib/googleCalendar';
+import { v4 as uuidv4 } from 'uuid';
+import { createBooking, holdSlot } from '@/lib/bookings';
+import { confirmBooking } from '@/lib/confirmBooking';
+import { getOpenSlots } from '@/lib/availability';
+import { clientIp, withinLimit } from '@/lib/rateLimit';
+import { parseClientDetails, readJsonObject } from '@/lib/validation';
 import { services } from '@/data/content';
+
+const HOUR = 60 * 60;
+
+function fail(error: string, status: number) {
+  return NextResponse.json({ error }, { status });
+}
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { serviceId, date, time, name, email, phone, notes } = body;
+    const body = await readJsonObject(req);
+    if (!body) return fail('Invalid request.', 400);
 
-    if (!serviceId || !date || !time || !name || !email) {
-      return NextResponse.json({ error: 'Missing required fields.' }, { status: 400 });
+    const service = services.find((s) => s.id === body.serviceId);
+    if (!service) return fail('Invalid service.', 400);
+
+    const details = parseClientDetails(body);
+    if (!details.ok) return fail(details.error, 400);
+    const { name, email, phone, notes } = details.data;
+
+    const { date, time } = body;
+    if (typeof date !== 'string' || typeof time !== 'string') {
+      return fail('Please choose a date and time.', 400);
     }
 
-    const service = services.find((s) => s.id === serviceId);
-    if (!service) {
-      return NextResponse.json({ error: 'Invalid service.' }, { status: 400 });
+    const allowed = (await withinLimit(`booking:ip:${clientIp(req.headers)}`, 10, HOUR))
+      && (await withinLimit(`booking:email:${email.toLowerCase()}`, 6, HOUR));
+    if (!allowed) return fail('Too many booking attempts. Please try again later or email Prachi directly.', 429);
+
+    const id          = uuidv4();
+    const appointment = { id, serviceId: service.id, date, time };
+    const isOpen      = (await getOpenSlots(date, service.id)).includes(time);
+    if (!isOpen || !(await holdSlot(appointment))) {
+      return fail('That time is no longer available. Please choose another.', 409);
     }
 
-    const booking = await createBooking({
-      serviceId,
+    const isFree = service.price === 0;
+    await createBooking({
+      serviceId:     service.id,
       serviceName:   service.name,
       servicePrice:  service.price,
       clientName:    name,
       clientEmail:   email,
-      clientPhone:   phone  || '',
+      clientPhone:   phone,
       date,
       time,
-      notes:         notes  || '',
-      paymentStatus: service.price === 0 ? 'not_required' : 'pending',
-    });
+      notes,
+      paymentStatus: isFree ? 'not_required' : 'pending',
+    }, id);
 
-    if (service.price === 0) {
-      let meetUrl = '';
-      if (isGoogleCalendarConfigured()) {
-        try {
-          meetUrl = await createCalendarEvent(booking);
-        } catch (err) {
-          console.error('Calendar/Meet creation failed:', err);
-        }
-      }
-      const finalBooking = meetUrl
-        ? (await updateBooking(booking.id, { meetUrl })) ?? booking
-        : booking;
-      await Promise.allSettled([
-        sendClientReceiptEmail(finalBooking, meetUrl),
-        sendAdminNotificationEmail(finalBooking, meetUrl),
-      ]);
-    }
+    if (isFree) await confirmBooking(id, 'not_required');
 
-    return NextResponse.json({ booking }, { status: 201 });
+    return NextResponse.json({ booking: { id } }, { status: 201 });
   } catch (err) {
     console.error('Booking error:', err);
-    return NextResponse.json({ error: 'Internal server error.' }, { status: 500 });
+    return fail('Something went wrong. Please try again.', 500);
   }
 }

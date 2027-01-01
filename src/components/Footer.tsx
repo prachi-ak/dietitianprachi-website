@@ -30,11 +30,11 @@ export default function Footer() {
             <p className="font-sans text-xs uppercase tracking-widest text-sage-400 mb-4">Navigation</p>
             <ul className="flex flex-col gap-2.5">
               {[
-                { href: '#about',    label: 'About' },
-                { href: '#services', label: 'Services' },
+                { href: '/#about',    label: 'About' },
+                { href: '/#services', label: 'Services' },
                 { href: '/blog',     label: 'Blog' },
-                { href: '#faq',      label: 'FAQ' },
-                { href: '#contact',  label: 'Contact' },
+                { href: '/#faq',      label: 'FAQ' },
+                { href: '/#contact',  label: 'Contact' },
                 { href: '/book',     label: 'Book Now' },
               ].map((l) => (
                 <li key={l.href}>
@@ -75,7 +75,7 @@ export default function Footer() {
             <div className="mt-6">
               <Link
                 href="/book"
-                className="inline-block bg-sage-400 hover:bg-sage-500 text-white px-6 py-2.5 rounded text-sm font-sans transition-colors"
+                className="inline-block bg-sage-600 hover:bg-sage-700 text-white px-6 py-2.5 rounded text-sm font-sans transition-colors"
               >
                 Book a Consultation
               </Link>
@@ -90,10 +90,10 @@ export default function Footer() {
             Face-to-Face Consultations in Selected London Locations
           </p>
           <div className="flex flex-col md:flex-row items-center justify-between gap-3">
-            <p className="font-sans text-xs text-sage-500">
+            <p className="font-sans text-xs text-sage-400">
               &copy; {new Date().getFullYear()} Prachi Acharekar trading as The Integrative Dietitian. All rights reserved.
             </p>
-            <div className="flex items-center gap-4 font-sans text-xs text-sage-500">
+            <div className="flex items-center gap-4 font-sans text-xs text-sage-400">
               <Link href="/terms"   className="hover:text-sage-300 transition-colors">Terms &amp; Conditions</Link>
               <span>&bull;</span>
               <Link href="/privacy" className="hover:text-sage-300 transition-colors">Privacy Policy</Link>

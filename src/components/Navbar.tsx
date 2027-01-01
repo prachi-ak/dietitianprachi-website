@@ -23,6 +23,7 @@ export default function Navbar() {
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
+    onScroll(); // the page may load already scrolled
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -66,6 +67,7 @@ export default function Navbar() {
           className="md:hidden text-sage-700 hover:text-sage-500 transition-colors"
           onClick={() => setOpen(!open)}
           aria-label="Toggle navigation menu"
+          aria-expanded={open}
         >
           {open ? <X size={22} /> : <Menu size={22} />}
         </button>

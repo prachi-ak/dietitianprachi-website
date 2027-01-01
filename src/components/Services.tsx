@@ -93,7 +93,7 @@ export default function Services() {
                     >
                       <p className="font-serif text-sage-800 text-xl mb-2">{s.name}</p>
 
-                      <div className="flex items-center gap-1.5 text-sage-500 mb-4">
+                      <div className="flex items-center gap-1.5 text-sage-600 mb-4">
                         <Clock size={13} />
                         <span className="font-sans text-sm">{s.duration}</span>
                       </div>
@@ -117,7 +117,7 @@ export default function Services() {
 
                       <Link
                         href={`/book?service=${s.id}`}
-                        className="text-center py-3 px-6 rounded text-sm font-sans tracking-wide transition-colors bg-sage-400 hover:bg-sage-500 text-white"
+                        className="text-center py-3 px-6 rounded text-sm font-sans tracking-wide transition-colors bg-sage-600 hover:bg-sage-700 text-white"
                       >
                         Book Now
                       </Link>
@@ -136,7 +136,7 @@ export default function Services() {
                     <ul className="grid sm:grid-cols-2 gap-x-8 gap-y-2">
                       {initialService.conditions.map((c, i) => (
                         <li key={i} className="flex items-start gap-2">
-                          <span className="text-sage-300 mt-1.5 text-xs">–</span>
+                          <span className="text-sage-600 mt-1.5 text-xs">–</span>
                           <span className="font-sans text-sm text-sage-600">{c}</span>
                         </li>
                       ))}
@@ -161,13 +161,13 @@ export default function Services() {
           </div>
 
           <div className="bg-white border border-sage-100 rounded-xl p-8 md:p-12">
-            <span className="inline-block font-sans text-xs tracking-widest uppercase bg-sage-100 text-sage-600 px-3 py-1 rounded-full mb-4">
+            <span className="inline-block font-sans text-xs tracking-widest uppercase bg-sage-100 text-sage-700 px-3 py-1 rounded-full mb-4">
               Signature Programme
             </span>
             <h3 className="font-serif text-3xl text-sage-800 mb-2">
               The Integrative Health Blueprint Programme
             </h3>
-            <p className="font-sans text-sage-500 text-sm mb-6">A 3-Month Personalised Nutrition &amp; Lifestyle Coaching Programme</p>
+            <p className="font-sans text-sage-600 text-sm mb-6">A 3-Month Personalised Nutrition &amp; Lifestyle Coaching Programme</p>
 
             <p className="font-sans text-sage-600 text-base leading-relaxed mb-4 max-w-3xl">
               For individuals seeking structured, personalised support and accountability to create meaningful, lasting improvements in their health and wellbeing.
@@ -181,7 +181,7 @@ export default function Services() {
 
             <div className="grid md:grid-cols-2 gap-10 mb-10">
               <div>
-                <p className="font-sans text-xs uppercase tracking-widest text-sage-400 mb-4">What&apos;s Included</p>
+                <p className="font-sans text-xs uppercase tracking-widest text-sage-600 mb-4">What&apos;s Included</p>
                 <ul className="space-y-2.5">
                   {[
                     'Comprehensive health, nutrition and lifestyle assessment',
@@ -200,7 +200,7 @@ export default function Services() {
               </div>
 
               <div>
-                <p className="font-sans text-xs uppercase tracking-widest text-sage-400 mb-4">Five Pillars of Health</p>
+                <p className="font-sans text-xs uppercase tracking-widest text-sage-600 mb-4">Five Pillars of Health</p>
                 <ul className="space-y-2.5">
                   {[
                     'Personalised, Evidence-Based Nutrition',
@@ -219,7 +219,7 @@ export default function Services() {
             </div>
 
             <div className="mb-10">
-              <p className="font-sans text-xs uppercase tracking-widest text-sage-400 mb-4">Who Is This Programme For?</p>
+              <p className="font-sans text-xs uppercase tracking-widest text-sage-600 mb-4">Who Is This Programme For?</p>
               <p className="font-sans text-sm text-sage-600 leading-relaxed mb-3">This programme is ideal for individuals who:</p>
               <ul className="space-y-2.5">
                 {[

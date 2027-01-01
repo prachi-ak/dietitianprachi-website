@@ -1,22 +1,30 @@
 'use server';
 
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { SESSION_COOKIE, SESSION_SECONDS, createSession, isAdminConfigured, isCorrectPassword } from '@/lib/adminSession';
+import { clientIp, withinLimit } from '@/lib/rateLimit';
 
 export async function adminLogin(formData: FormData) {
-  const password      = (formData.get('password') as string) ?? '';
-  const adminPassword = process.env.ADMIN_PASSWORD || 'changeme123';
+  if (!isAdminConfigured()) redirect('/admin');
 
-  if (password === adminPassword) {
-    cookies().set('admin_auth', adminPassword, {
-      httpOnly: true,
-      secure:   process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge:   60 * 60 * 8, // 8 hours
-      path:     '/',
-    });
-    redirect('/admin');
+  if (!(await withinLimit(`login:ip:${clientIp(await headers())}`, 10, 15 * 60))) {
+    redirect('/admin?error=attempts');
   }
 
-  redirect('/admin?error=1');
+  const password = formData.get('password');
+  if (typeof password !== 'string' || !isCorrectPassword(password)) {
+    redirect('/admin?error=password');
+  }
+
+  const cookieStore = await cookies();
+  cookieStore.delete('admin_auth'); // older cookie that contained the password
+  cookieStore.set(SESSION_COOKIE, createSession(), {
+    httpOnly: true,
+    secure:   process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    maxAge:   SESSION_SECONDS,
+    path:     '/',
+  });
+  redirect('/admin');
 }

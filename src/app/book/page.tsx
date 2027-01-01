@@ -1,40 +1,34 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { services } from '@/data/content';
-import { format, addDays, startOfDay, isWeekend } from 'date-fns';
+import { bookableDates } from '@/lib/schedule';
+import { isValidEmail } from '@/lib/validation';
+import { format, parseISO } from 'date-fns';
 import { ChevronLeft, Clock, CheckCircle2, CalendarDays, Loader2, X } from 'lucide-react';
-import { loadStripe } from '@stripe/stripe-js';
 
-const stripePromise = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
-  ? loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY)
-  : null;
+// Remembers an unpaid booking, so its slot can be freed if the client comes
+// back from Stripe without paying
+const PENDING_KEY = 'pendingBooking';
 
-const SERVICE_DURATION: Record<string, number> = {
-  'discovery-call':     15,
-  'general-initial':    60,
-  'general-followup':   30,
-  'oncology-initial':   75,
-  'oncology-followup':  45,
-};
+async function releasePendingBooking() {
+  const bookingId = sessionStorage.getItem(PENDING_KEY);
+  if (!bookingId) return;
+  await fetch('/api/bookings/release', {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ bookingId }),
+  }).catch(() => {});
+  sessionStorage.removeItem(PENDING_KEY);
+}
 
 const BOOKING_GROUPS = [
   { key: 'discovery', label: null },
   { key: 'general',   label: 'Personalised Nutrition & Lifestyle Support' },
   { key: 'oncology',  label: 'Specialist Cancer (Oncology) Nutrition & Lifestyle Support' },
 ] as const;
-
-function generateAvailableDates(): Date[] {
-  const dates: Date[] = [];
-  let cursor = addDays(startOfDay(new Date()), 1);
-  while (dates.length < 28) {
-    if (!isWeekend(cursor)) dates.push(cursor);
-    cursor = addDays(cursor, 1);
-  }
-  return dates;
-}
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -57,9 +51,12 @@ function BookingContent() {
   const [error,           setError]           = useState('');
   const [availableSlots,  setAvailableSlots]  = useState<string[]>([]);
   const [slotsLoading,    setSlotsLoading]    = useState(false);
+  const [slotsError,      setSlotsError]      = useState(false);
+  const [refreshKey,      setRefreshKey]      = useState(0);
   const [showTerms,       setShowTerms]       = useState(false);
+  const termsRef = useRef<HTMLDialogElement>(null);
   const [form, setForm] = useState<FormData>({
-    serviceId: params.get('service') || '',
+    serviceId: services.find((s) => s.id === params.get('service'))?.id ?? '',
     date:      '',
     time:      '',
     name:      '',
@@ -68,29 +65,48 @@ function BookingContent() {
     notes:     '',
   });
 
-  const availableDates  = generateAvailableDates();
+  const availableDates  = bookableDates();
   const selectedService = services.find((s) => s.id === form.serviceId);
+
+  // Free the slot of a booking that was abandoned at checkout. This also runs
+  // when the browser restores this page from its back/forward cache.
+  useEffect(() => {
+    const release = () => {
+      releasePendingBooking().then(() => setRefreshKey((k) => k + 1));
+    };
+    const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) release(); };
+    release();
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
 
   // Fetch available slots whenever the date or service changes
   useEffect(() => {
     if (!form.date || !form.serviceId) return;
 
-    const duration = SERVICE_DURATION[form.serviceId] ?? 60;
+    let stale = false; // ignore replies for a date that is no longer selected
     setSlotsLoading(true);
+    setSlotsError(false);
     setAvailableSlots([]);
 
-    fetch(`/api/availability?date=${form.date}&duration=${duration}`)
-      .then((r) => r.json())
-      .then((data) => setAvailableSlots(data.slots ?? []))
-      .catch(() => setAvailableSlots([]))
-      .finally(() => setSlotsLoading(false));
-  }, [form.date, form.serviceId]);
+    fetch(`/api/availability?date=${form.date}&service=${form.serviceId}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('Availability failed'))))
+      .then((data) => { if (!stale) setAvailableSlots(data.slots); })
+      .catch(() => { if (!stale) setSlotsError(true); })
+      .finally(() => { if (!stale) setSlotsLoading(false); });
+
+    return () => { stale = true; };
+  }, [form.date, form.serviceId, refreshKey]);
+
+  useEffect(() => {
+    if (showTerms) termsRef.current?.showModal();
+  }, [showTerms]);
 
   function update(field: keyof FormData, value: string) {
     setForm((prev) => {
       const next: FormData = { ...prev, [field]: value };
-      // Clear time selection whenever the date changes
-      if (field === 'date') next.time = '';
+      // A time is only valid for the date and service it was chosen for
+      if (field === 'date' || field === 'serviceId') next.time = '';
       return next;
     });
   }
@@ -98,7 +114,7 @@ function BookingContent() {
   function canAdvance() {
     if (step === 1) return !!form.serviceId;
     if (step === 2) return !!form.date && !!form.time;
-    if (step === 3) return !!form.name && !!form.email;
+    if (step === 3) return !!form.name.trim() && isValidEmail(form.email.trim());
     return false;
   }
 
@@ -106,15 +122,23 @@ function BookingContent() {
     setLoading(true);
     setError('');
     try {
+      await releasePendingBooking();
       const res  = await fetch('/api/bookings', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify(form),
       });
       const data = await res.json();
+      if (res.status === 409) {
+        // Someone else took the slot: go back to choose another
+        update('time', '');
+        setRefreshKey((k) => k + 1);
+        setStep(2);
+      }
       if (!res.ok) throw new Error(data.error || 'Something went wrong.');
 
       if (selectedService && selectedService.price > 0) {
+        sessionStorage.setItem(PENDING_KEY, data.booking.id);
         const checkoutRes  = await fetch('/api/stripe/checkout', {
           method:  'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -123,14 +147,9 @@ function BookingContent() {
         const checkoutData = await checkoutRes.json();
         if (!checkoutRes.ok) throw new Error(checkoutData.error || 'Payment error.');
 
-        if (stripePromise) {
-          const stripe = await stripePromise;
-          await stripe?.redirectToCheckout({ sessionId: checkoutData.sessionId });
-        } else {
-          window.location.href = checkoutData.url;
-        }
+        window.location.href = checkoutData.url;
       } else {
-        router.push('/book/success?free=1');
+        router.push(`/book/success?booking=${data.booking.id}`);
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Something went wrong.');
@@ -142,11 +161,11 @@ function BookingContent() {
   const stepLabels = ['Service', 'Date and Time', 'Your Details', 'Confirm'];
 
   return (
-    <div className="min-h-screen bg-sage-50">
+    <main className="min-h-screen bg-sage-50">
       <div className="max-w-2xl mx-auto px-6 py-12 pt-20">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 font-sans text-sm text-sage-500 hover:text-sage-700 mb-8 transition-colors"
+          className="inline-flex items-center gap-1.5 font-sans text-sm text-sage-600 hover:text-sage-700 mb-8 transition-colors"
         >
           <ChevronLeft size={14} /> Back to home
         </Link>
@@ -167,14 +186,14 @@ function BookingContent() {
                 <div className="flex flex-col items-center gap-1">
                   <div
                     className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-sans font-medium transition-colors ${
-                      done   ? 'bg-sage-400 text-white'  :
+                      done   ? 'bg-sage-600 text-white'  :
                       active ? 'bg-sage-800 text-white'  :
-                               'bg-sage-100 text-sage-400'
+                               'bg-sage-100 text-sage-600'
                     }`}
                   >
                     {done ? <CheckCircle2 size={14} /> : num}
                   </div>
-                  <span className={`font-sans text-xs hidden sm:block ${active ? 'text-sage-700' : 'text-sage-400'}`}>
+                  <span className={`font-sans text-xs hidden sm:block ${active ? 'text-sage-700' : 'text-sage-600'}`}>
                     {label}
                   </span>
                 </div>
@@ -199,7 +218,7 @@ function BookingContent() {
                   return (
                     <div key={key}>
                       {label && (
-                        <p className="font-sans text-xs uppercase tracking-widest text-sage-400 mb-3 pb-2 border-b border-sage-100">
+                        <p className="font-sans text-xs uppercase tracking-widest text-sage-600 mb-3 pb-2 border-b border-sage-100">
                           {label}
                         </p>
                       )}
@@ -228,7 +247,7 @@ function BookingContent() {
                                   {s.price === 0 ? 'Free' : `£${s.price}`}
                                 </p>
                               </div>
-                              <div className="flex items-center gap-1.5 text-sage-400 mb-2">
+                              <div className="flex items-center gap-1.5 text-sage-600 mb-2">
                                 <Clock size={12} />
                                 <span className="font-sans text-xs">{s.duration}</span>
                               </div>
@@ -254,19 +273,20 @@ function BookingContent() {
 
               {/* Date grid */}
               <div className="mb-6">
-                <p className="font-sans text-xs text-sage-400 uppercase tracking-widest mb-3">
+                <p className="font-sans text-xs text-sage-600 uppercase tracking-widest mb-3">
                   Available Dates
                 </p>
                 <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
-                  {availableDates.slice(0, 14).map((d) => {
-                    const val = format(d, 'yyyy-MM-dd');
+                  {availableDates.map((val) => {
+                    const d = parseISO(val);
                     return (
                       <button
                         key={val}
                         onClick={() => update('date', val)}
+                        aria-pressed={form.date === val}
                         className={`flex flex-col items-center py-2.5 rounded border text-center transition-colors ${
                           form.date === val
-                            ? 'bg-sage-400 border-sage-400 text-white'
+                            ? 'bg-sage-600 border-sage-600 text-white'
                             : 'border-sage-100 text-sage-700 hover:border-sage-300'
                         }`}
                       >
@@ -282,18 +302,22 @@ function BookingContent() {
               {/* Time slots */}
               {form.date && (
                 <div>
-                  <p className="font-sans text-xs text-sage-400 uppercase tracking-widest mb-3">
+                  <p className="font-sans text-xs text-sage-600 uppercase tracking-widest mb-3">
                     Available Times (UK time)
                   </p>
 
                   {slotsLoading ? (
-                    <div className="flex items-center gap-2 text-sage-400 py-4">
+                    <div className="flex items-center gap-2 text-sage-600 py-4">
                       <Loader2 size={15} className="animate-spin" />
                       <span className="font-sans text-sm">Checking availability...</span>
                     </div>
+                  ) : slotsError ? (
+                    <p role="alert" className="font-sans text-sm text-red-700">
+                      We could not check availability just now. Please try again in a moment.
+                    </p>
                   ) : availableSlots.length === 0 ? (
                     <div className="bg-sage-50 border border-sage-100 rounded-lg p-4">
-                      <p className="font-sans text-sm text-sage-500">
+                      <p className="font-sans text-sm text-sage-600">
                         No available slots on this date. Please choose another day.
                       </p>
                     </div>
@@ -303,9 +327,10 @@ function BookingContent() {
                         <button
                           key={t}
                           onClick={() => update('time', t)}
+                          aria-pressed={form.time === t}
                           className={`py-2.5 rounded border text-center font-sans text-sm transition-colors ${
                             form.time === t
-                              ? 'bg-sage-400 border-sage-400 text-white'
+                              ? 'bg-sage-600 border-sage-600 text-white'
                               : 'border-sage-100 text-sage-700 hover:border-sage-300'
                           }`}
                         >
@@ -325,10 +350,13 @@ function BookingContent() {
               <h2 className="font-serif text-sage-800 text-xl mb-6">Your Details</h2>
               <div className="flex flex-col gap-4">
                 <div>
-                  <label className="font-sans text-xs text-sage-500 uppercase tracking-widest block mb-1.5">
+                  <label htmlFor="name" className="font-sans text-xs text-sage-600 uppercase tracking-widest block mb-1.5">
                     Full Name *
                   </label>
                   <input
+                    id="name"
+                    autoComplete="name"
+                    maxLength={100}
                     type="text"
                     value={form.name}
                     onChange={(e) => update('name', e.target.value)}
@@ -337,22 +365,33 @@ function BookingContent() {
                   />
                 </div>
                 <div>
-                  <label className="font-sans text-xs text-sage-500 uppercase tracking-widest block mb-1.5">
+                  <label htmlFor="email" className="font-sans text-xs text-sage-600 uppercase tracking-widest block mb-1.5">
                     Email Address *
                   </label>
                   <input
+                    id="email"
+                    autoComplete="email"
+                    maxLength={254}
                     type="email"
                     value={form.email}
                     onChange={(e) => update('email', e.target.value)}
                     required
                     className="w-full border border-sage-200 rounded px-4 py-2.5 text-sm font-sans text-sage-800 bg-white focus:outline-none focus:border-sage-400 transition-colors"
                   />
+                  {form.email && !isValidEmail(form.email.trim()) && (
+                    <p className="font-sans text-xs text-sage-600 mt-1.5">
+                      Please enter a full email address, such as name@example.com.
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label className="font-sans text-xs text-sage-500 uppercase tracking-widest block mb-1.5">
+                  <label htmlFor="phone" className="font-sans text-xs text-sage-600 uppercase tracking-widest block mb-1.5">
                     Phone Number
                   </label>
                   <input
+                    id="phone"
+                    autoComplete="tel"
+                    maxLength={30}
                     type="tel"
                     value={form.phone}
                     onChange={(e) => update('phone', e.target.value)}
@@ -360,10 +399,12 @@ function BookingContent() {
                   />
                 </div>
                 <div>
-                  <label className="font-sans text-xs text-sage-500 uppercase tracking-widest block mb-1.5">
+                  <label htmlFor="notes" className="font-sans text-xs text-sage-600 uppercase tracking-widest block mb-1.5">
                     Any notes or health concerns (optional)
                   </label>
                   <textarea
+                    id="notes"
+                    maxLength={2000}
                     rows={3}
                     value={form.notes}
                     onChange={(e) => update('notes', e.target.value)}
@@ -381,7 +422,7 @@ function BookingContent() {
               <div className="bg-sage-50 border border-sage-100 rounded-lg p-5 mb-6 space-y-3">
                 {[
                   ['Service',  selectedService.name],
-                  ['Date',     form.date ? format(new Date(form.date), 'EEEE, d MMMM yyyy') : ''],
+                  ['Date',     form.date ? format(parseISO(form.date), 'EEEE, d MMMM yyyy') : ''],
                   ['Time',     `${form.time} (UK)`],
                   ['Duration', selectedService.duration],
                   ['Name',     form.name],
@@ -390,36 +431,37 @@ function BookingContent() {
                   ['Total',    selectedService.price === 0 ? 'Free' : `£${selectedService.price}`],
                 ].map(([label, value]) => (
                   <div key={label} className="flex justify-between font-sans text-sm">
-                    <span className="text-sage-400 font-medium">{label}</span>
+                    <span className="text-sage-600 font-medium">{label}</span>
                     <span className="text-sage-800">{value}</span>
                   </div>
                 ))}
               </div>
 
               {selectedService.price > 0 ? (
-                <p className="font-sans text-xs text-sage-500 leading-relaxed mb-4">
+                <p className="font-sans text-xs text-sage-600 leading-relaxed mb-4">
                   You will be redirected to Stripe to complete your payment securely. Once
                   payment is confirmed your appointment is set. A confirmation email with
                   your Google Meet link will be sent to you automatically.
                 </p>
               ) : (
-                <p className="font-sans text-xs text-sage-500 leading-relaxed mb-4">
+                <p className="font-sans text-xs text-sage-600 leading-relaxed mb-4">
                   Your appointment will be confirmed instantly. A confirmation email with
                   your Google Meet link will be sent to you straight away.
                 </p>
               )}
 
-              {error && (
-                <p className="font-sans text-sm text-red-500 mb-4">{error}</p>
-              )}
             </div>
+          )}
+
+          {error && (
+            <p role="alert" className="font-sans text-sm text-red-700 mt-6">{error}</p>
           )}
 
           {/* Navigation buttons */}
           <div className="flex justify-between mt-8">
             {step > 1 ? (
               <button
-                onClick={() => setStep((s) => (s - 1) as Step)}
+                onClick={() => { setError(''); setStep((s) => (s - 1) as Step); }}
                 className="btn-outline py-2.5 px-5 text-sm"
               >
                 Back
@@ -430,7 +472,7 @@ function BookingContent() {
 
             {step < 4 ? (
               <button
-                onClick={() => canAdvance() && setStep((s) => (s + 1) as Step)}
+                onClick={() => { setError(''); setStep((s) => (s + 1) as Step); }}
                 disabled={!canAdvance()}
                 className={`btn-primary py-2.5 px-7 text-sm ${!canAdvance() ? 'opacity-40 cursor-not-allowed' : ''}`}
               >
@@ -446,7 +488,7 @@ function BookingContent() {
                   ? 'Processing...'
                   : selectedService && selectedService.price > 0
                     ? `Pay £${selectedService.price} and Book`
-                    : 'Request Booking'}
+                    : 'Confirm Booking'}
               </button>
             )}
           </div>
@@ -454,14 +496,19 @@ function BookingContent() {
       </div>
       {/* Terms & Conditions modal */}
       {showTerms && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col max-h-[85vh]">
+        <dialog
+          ref={termsRef}
+          aria-labelledby="terms-title"
+          onClose={() => setShowTerms(false)}
+          className="m-auto p-0 bg-white rounded-2xl shadow-2xl w-[calc(100%-2rem)] max-w-lg max-h-[85vh] overflow-hidden backdrop:bg-black/50 backdrop:backdrop-blur-sm"
+        >
+          <div className="flex flex-col max-h-[85vh]">
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-sage-100 flex-shrink-0">
-              <h2 className="font-serif text-sage-900 text-xl">Terms &amp; Conditions</h2>
+              <h2 id="terms-title" className="font-serif text-sage-900 text-xl">Terms &amp; Conditions</h2>
               <button
                 onClick={() => setShowTerms(false)}
-                className="text-sage-400 hover:text-sage-700 transition-colors"
+                className="text-sage-600 hover:text-sage-700 transition-colors"
                 aria-label="Close"
               >
                 <X size={20} />
@@ -499,11 +546,11 @@ function BookingContent() {
 
               <p>
                 Read the full{' '}
-                <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-sage-500 underline hover:text-sage-700">
+                <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-sage-600 underline hover:text-sage-700">
                   Terms &amp; Conditions
                 </a>{' '}
                 and{' '}
-                <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-sage-500 underline hover:text-sage-700">
+                <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-sage-600 underline hover:text-sage-700">
                   Privacy Policy
                 </a>.
               </p>
@@ -525,9 +572,9 @@ function BookingContent() {
               </button>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
-    </div>
+    </main>
   );
 }
 
@@ -536,7 +583,7 @@ export default function BookPage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-sage-50 flex items-center justify-center">
-          <p className="font-sans text-sage-500">Loading...</p>
+          <p className="font-sans text-sage-600">Loading...</p>
         </div>
       }
     >

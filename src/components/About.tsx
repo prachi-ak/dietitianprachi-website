@@ -71,7 +71,7 @@ export default function About() {
             <p className="section-label">About</p>
             <h2 className="section-heading text-4xl mb-1 text-left">Prachi Acharekar</h2>
             <p className="font-sans text-sage-600 text-base mb-1">HCPC Registered Dietitian</p>
-            <p className="font-sans text-sage-500 text-sm mb-8">
+            <p className="font-sans text-sage-600 text-sm mb-8">
               14+ Years Clinical Experience&nbsp;&nbsp;|&nbsp;&nbsp;Founder, The Integrative Dietitian
             </p>
 
@@ -89,7 +89,7 @@ export default function About() {
               I am an HCPC Registered Dietitian with over 14 years of experience in clinical
               nutrition and integrative lifestyle medicine approaches, supporting individuals across
               a wide range of health conditions including metabolic health, gut health concerns,
-              women's health, weight management, oncology (cancer) and chronic health conditions.
+              women&apos;s health, weight management, oncology (cancer) and chronic health conditions.
             </p>
             <p className="font-sans text-sage-700 text-base leading-relaxed mb-5">
               My approach combines evidence-based nutrition with practical lifestyle strategies,
@@ -126,7 +126,7 @@ export default function About() {
             </p>
 
             <div className="mt-10 pt-6 border-t border-sage-100">
-              <p className="font-sans text-xs uppercase tracking-widest text-sage-400 mb-4">
+              <p className="font-sans text-xs uppercase tracking-widest text-sage-600 mb-4">
                 Registered With
               </p>
               <div className="flex flex-wrap items-center gap-6">
@@ -209,7 +209,7 @@ export default function About() {
                 <ul className="space-y-1.5">
                   {c.items.map((item) => (
                     <li key={item} className="flex items-start gap-2 font-sans text-sm text-sage-600">
-                      <span className="text-sage-400 flex-shrink-0 mt-1 text-xs">•</span>
+                      <span className="text-sage-600 flex-shrink-0 mt-1 text-xs">•</span>
                       {item}
                     </li>
                   ))}
@@ -236,7 +236,7 @@ export default function About() {
           <div className="grid sm:grid-cols-2 gap-3 max-w-3xl mx-auto">
             {whyChoose.map((item) => (
               <div key={item} className="flex items-start gap-3">
-                <span className="text-sage-500 font-bold flex-shrink-0">✔</span>
+                <span className="text-sage-600 font-bold flex-shrink-0">✔</span>
                 <span className="font-sans text-sage-700 text-base">{item}</span>
               </div>
             ))}

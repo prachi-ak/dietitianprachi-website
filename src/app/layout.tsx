@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Playfair_Display, Inter } from 'next/font/google';
 import './globals.css';
+import { SITE_URL } from '@/lib/site';
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
@@ -15,6 +16,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title:       'Dietitian Prachi | Prachi Acharekar, HCPC Registered Dietitian',
   description:
     'Personalised nutrition and lifestyle programmes with Prachi Acharekar, HCPC Registered Dietitian. Online worldwide and in-person in the UK.',

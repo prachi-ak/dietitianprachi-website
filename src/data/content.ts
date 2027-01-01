@@ -118,7 +118,7 @@ export const faqs = [
   {
     question: 'What happens after I book my appointment?',
     answer:
-      'Once your booking is received, Prachi will review it and confirm your appointment by email. For paid consultations, payment is taken at the time of booking. You will then receive a confirmation email with a calendar invitation and a secure video consultation link.',
+      'Your appointment is confirmed as soon as your booking is complete. For paid consultations, payment is taken at the time of booking. You will then receive a confirmation email with your appointment details and a secure video consultation link.',
   },
   {
     question: 'Do you work with specific medical conditions?',

@@ -17,7 +17,7 @@ export default function Testimonials() {
   };
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const id = setInterval(next, 5000);
     return () => clearInterval(id);
   }, [paused, next]);
@@ -28,6 +28,8 @@ export default function Testimonials() {
       className="py-16 md:py-24 bg-sage-800"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
     >
       <div className="max-w-4xl mx-auto px-6">
         <div className="text-center mb-10 md:mb-14">
@@ -44,7 +46,7 @@ export default function Testimonials() {
               style={{ transform: `translateX(-${current * 100}%)` }}
             >
               {testimonials.map((t, i) => (
-                <div key={i} className="w-full flex-shrink-0 px-2">
+                <div key={i} aria-hidden={i !== current} className="w-full flex-shrink-0 px-2">
                   <div className="bg-white/10 rounded-2xl p-10 md:p-14 text-center">
                     <Quote
                       size={32}
@@ -54,7 +56,7 @@ export default function Testimonials() {
                     <p className="font-serif text-white text-xl md:text-2xl leading-relaxed mb-8">
                       &ldquo;{t.quote}&rdquo;
                     </p>
-                    <p className="font-sans text-sm text-sage-300 uppercase tracking-widest">
+                    <p className="font-sans text-sm text-sage-100 uppercase tracking-widest">
                       {t.client}
                     </p>
                   </div>
@@ -66,14 +68,14 @@ export default function Testimonials() {
           <button
             onClick={prev}
             aria-label="Previous testimonial"
-            className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 md:-translate-x-8 bg-white/10 hover:bg-white/20 text-white rounded-full p-2 transition-colors"
+            className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 lg:-translate-x-8 bg-white/10 hover:bg-white/20 text-white rounded-full p-2 transition-colors"
           >
             <ChevronLeft size={20} />
           </button>
           <button
             onClick={next}
             aria-label="Next testimonial"
-            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 md:translate-x-8 bg-white/10 hover:bg-white/20 text-white rounded-full p-2 transition-colors"
+            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 lg:translate-x-8 bg-white/10 hover:bg-white/20 text-white rounded-full p-2 transition-colors"
           >
             <ChevronRight size={20} />
           </button>

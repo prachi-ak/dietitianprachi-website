@@ -7,6 +7,7 @@ import { ArrowRight } from 'lucide-react';
 export const metadata = {
   title: 'Blog | Dietitian Prachi',
   description: 'Nutrition insights and evidence-based articles from Prachi Acharekar, HCPC Registered Dietitian.',
+  alternates: { canonical: '/blog' },
 };
 
 export default function BlogPage() {
@@ -26,7 +27,7 @@ export default function BlogPage() {
                 key={post.slug}
                 className="border-b border-sage-100 pb-8 last:border-none"
               >
-                <div className="flex items-center gap-3 mb-3 font-sans text-xs text-sage-400">
+                <div className="flex items-center gap-3 mb-3 font-sans text-xs text-sage-600">
                   <span>{post.date}</span>
                   <span>·</span>
                   <span>{post.readTime}</span>
@@ -39,7 +40,7 @@ export default function BlogPage() {
                 </p>
                 <Link
                   href={`/blog/${post.slug}`}
-                  className="font-sans text-sm text-sage-500 hover:text-sage-700 transition-colors inline-flex items-center gap-1.5"
+                  className="font-sans text-sm text-sage-600 hover:text-sage-700 transition-colors inline-flex items-center gap-1.5"
                 >
                   Read article <ArrowRight size={13} />
                 </Link>

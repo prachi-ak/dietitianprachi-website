@@ -13,7 +13,7 @@ export default function Blog() {
           </div>
           <Link
             href="/blog"
-            className="hidden md:flex items-center gap-2 font-sans text-base text-sage-500 hover:text-sage-700 transition-colors"
+            className="hidden md:flex items-center gap-2 font-sans text-base text-sage-600 hover:text-sage-700 transition-colors"
           >
             View all <ArrowRight size={16} />
           </Link>
@@ -27,7 +27,7 @@ export default function Blog() {
             >
               <div className="h-2 bg-sage-200" />
               <div className="p-8">
-                <div className="flex items-center gap-3 mb-4 font-sans text-sm text-sage-400">
+                <div className="flex items-center gap-3 mb-4 font-sans text-sm text-sage-600">
                   <span>{post.date}</span>
                   <span>·</span>
                   <span>{post.readTime}</span>
@@ -40,7 +40,7 @@ export default function Blog() {
                 </p>
                 <Link
                   href={`/blog/${post.slug}`}
-                  className="font-sans text-base text-sage-500 hover:text-sage-700 transition-colors flex items-center gap-1.5"
+                  className="font-sans text-base text-sage-600 hover:text-sage-700 transition-colors flex items-center gap-1.5"
                 >
                   Read article <ArrowRight size={14} />
                 </Link>

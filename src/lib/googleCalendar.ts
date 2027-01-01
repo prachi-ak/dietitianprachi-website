@@ -2,21 +2,7 @@ import { google } from 'googleapis';
 import { addMinutes } from 'date-fns';
 import { fromZonedTime } from 'date-fns-tz';
 import type { Booking } from './bookings';
-
-const LONDON_TZ = 'Europe/London';
-
-export const ALL_SLOTS = [
-  '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
-  '12:00', '12:30', '13:00', '13:30',
-];
-
-export const SERVICE_DURATION: Record<string, number> = {
-  'discovery-call':    15,
-  'general-initial':   60,
-  'general-followup':  30,
-  'oncology-initial':  75,
-  'oncology-followup': 45,
-};
+import { LONDON_TZ, SERVICE_DURATION } from './schedule';
 
 function getAuth() {
   const client = new google.auth.OAuth2(
@@ -35,10 +21,8 @@ export function isGoogleCalendarConfigured(): boolean {
   );
 }
 
-export async function getAvailableSlots(
-  dateStr: string,
-  durationMinutes: number
-): Promise<string[]> {
+// Periods on the given day when the calendar is busy
+export async function getCalendarBusy(dateStr: string): Promise<{ start: Date; end: Date }[]> {
   const calendar   = google.calendar({ version: 'v3', auth: getAuth() });
   const calendarId = process.env.GOOGLE_CALENDAR_ID || 'primary';
 
@@ -83,17 +67,11 @@ export async function getAvailableSlots(
         : fromZonedTime(`${e.start!.date}T00:00:00`, LONDON_TZ);
       const end = e.end?.dateTime
         ? new Date(e.end.dateTime)
-        : fromZonedTime(`${e.end!.date}T23:59:59`, LONDON_TZ);
+        : fromZonedTime(`${e.end!.date}T00:00:00`, LONDON_TZ); // Google's end date is exclusive
       return { start, end };
     });
 
-  const allBusy = [...freeBusy, ...eventBusy];
-
-  return ALL_SLOTS.filter((slot) => {
-    const slotStart = fromZonedTime(`${dateStr}T${slot}:00`, LONDON_TZ);
-    const slotEnd   = addMinutes(slotStart, durationMinutes);
-    return !allBusy.some(({ start, end }) => slotStart < end && slotEnd > start);
-  });
+  return [...freeBusy, ...eventBusy];
 }
 
 // Returns the Google Meet URL generated for the event
@@ -115,11 +93,15 @@ export async function createCalendarEvent(booking: Booking): Promise<string> {
     booking.notes ? `\nNotes from client: ${booking.notes}` : '',
   ].filter(Boolean).join('\n');
 
+  const calendarId = process.env.GOOGLE_CALENDAR_ID || 'primary';
+  const eventId    = booking.id.replace(/-/g, '');
+
   const response = await calendar.events.insert({
-    calendarId:            process.env.GOOGLE_CALENDAR_ID || 'primary',
+    calendarId,
     conferenceDataVersion: 1,   // required for Meet link generation
     sendNotifications:     false,
     requestBody: {
+      id:          eventId, // fixed per booking, so a retry cannot add it twice
       summary:     `${booking.serviceName} - ${booking.clientName}`,
       description,
       start: { dateTime: startTime.toISOString(), timeZone: LONDON_TZ },
@@ -131,6 +113,9 @@ export async function createCalendarEvent(booking: Booking): Promise<string> {
         },
       },
     },
+  }).catch((err) => {
+    if (Number(err?.code ?? err?.status) !== 409) throw err;
+    return calendar.events.get({ calendarId, eventId }); // already added
   });
 
   // Extract the Meet link from the created event

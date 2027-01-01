@@ -16,6 +16,16 @@ function getTransporter() {
 const siteUrl    = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 const adminEmail = process.env.ADMIN_EMAIL          || 'prachi@dietitianprachi.com';
 
+// Client-supplied text must always go through this before being put in an email
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function baseStyle() {
   return `font-family:Georgia,serif;max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #cce6c5;border-radius:8px;overflow:hidden;`;
 }
@@ -84,7 +94,7 @@ function bookingTable(booking: Booking) {
     ${rows.map(([label, value]) => `
       <tr style="border-bottom:1px solid #e8f3e2;">
         <td style="padding:9px 0;font-weight:600;width:38%;">${label}</td>
-        <td style="padding:9px 0;">${value}</td>
+        <td style="padding:9px 0;">${escapeHtml(value)}</td>
       </tr>`).join('')}
   </table>`;
 }
@@ -120,7 +130,7 @@ function intakeFormReminderBlock(serviceId: string) {
 
 // Reminder sent by the cron job ~24 hours before the appointment
 export async function sendReminderEmail(booking: Booking) {
-  const firstName     = booking.clientName.split(' ')[0];
+  const firstName     = escapeHtml(booking.clientName.split(' ')[0]);
   const formattedDate = formatBookingDate(booking.date);
   const hasForm       = !!INTAKE_FORMS[booking.serviceId];
 
@@ -144,7 +154,7 @@ export async function sendReminderEmail(booking: Booking) {
     ${detailRows.map(([label, value]) => `
       <tr style="border-bottom:1px solid #e8f3e2;">
         <td style="padding:9px 0;font-weight:600;width:38%;font-family:system-ui,sans-serif;">${label}</td>
-        <td style="padding:9px 0;font-family:system-ui,sans-serif;">${value}</td>
+        <td style="padding:9px 0;font-family:system-ui,sans-serif;">${escapeHtml(value)}</td>
       </tr>`).join('')}
   </table>`;
 
@@ -187,7 +197,7 @@ export async function sendReminderEmail(booking: Booking) {
 
 // Receipt sent to the client immediately on confirmation
 export async function sendClientReceiptEmail(booking: Booking, meetUrl: string) {
-  const firstName = booking.clientName.split(' ')[0];
+  const firstName = escapeHtml(booking.clientName.split(' ')[0]);
 
   const html = `<div style="${baseStyle()}">
     ${header()}
@@ -237,15 +247,17 @@ export async function sendAdminNotificationEmail(booking: Booking, meetUrl: stri
     <div style="padding:32px;">
       <h2 style="margin:0 0 8px;color:#254325;font-size:20px;">New Booking Confirmed</h2>
       <p style="color:#5a6b5b;margin:0 0 20px;font-size:14px;">
-        A new appointment has been booked and added to your Google Calendar automatically.
+        ${meetUrl
+          ? 'A new appointment has been booked and added to your Google Calendar automatically.'
+          : '<strong>This booking could not be added to your Google Calendar.</strong> Please add it yourself and send the client a video link.'}
       </p>
 
       <div style="margin-bottom:20px;">
         <p style="font-size:12px;color:#7cb97a;margin:0 0 4px;text-transform:uppercase;letter-spacing:0.1em;font-family:system-ui,sans-serif;">Client</p>
-        <p style="font-size:16px;color:#254325;margin:0 0 2px;">${booking.clientName}</p>
+        <p style="font-size:16px;color:#254325;margin:0 0 2px;">${escapeHtml(booking.clientName)}</p>
         <p style="font-size:13px;color:#5a6b5b;margin:0;font-family:system-ui,sans-serif;">
-          <a href="mailto:${booking.clientEmail}" style="color:#5a9e5a;">${booking.clientEmail}</a>
-          ${booking.clientPhone ? ` &bull; ${booking.clientPhone}` : ''}
+          <a href="mailto:${escapeHtml(booking.clientEmail)}" style="color:#5a9e5a;">${escapeHtml(booking.clientEmail)}</a>
+          ${booking.clientPhone ? ` &bull; ${escapeHtml(booking.clientPhone)}` : ''}
         </p>
       </div>
 
@@ -265,5 +277,44 @@ export async function sendAdminNotificationEmail(booking: Booking, meetUrl: stri
     to:      adminEmail,
     subject: `New booking: ${booking.clientName} - ${booking.serviceName} on ${booking.date}`,
     html,
+  });
+}
+
+// Sent to Prachi when a payment arrives after the slot has gone to someone else
+export async function sendSlotConflictEmail(booking: Booking) {
+  const html = `<div style="${baseStyle()}">
+    ${header()}
+    <div style="padding:32px;">
+      <h2 style="margin:0 0 8px;color:#254325;font-size:20px;">Action Needed: Paid Booking Without a Slot</h2>
+      <p style="color:#5a6b5b;margin:0 0 20px;font-size:14px;line-height:1.7;">
+        This client has paid, but their chosen time was taken before the payment arrived.
+        They have not been sent a confirmation. Please contact them to agree a new time or arrange a refund.
+      </p>
+      <p style="font-size:16px;color:#254325;margin:0 0 2px;">${escapeHtml(booking.clientName)}</p>
+      <p style="font-size:13px;margin:0 0 20px;">
+        <a href="mailto:${escapeHtml(booking.clientEmail)}" style="color:#5a9e5a;">${escapeHtml(booking.clientEmail)}</a>
+      </p>
+      ${bookingTable(booking)}
+    </div>
+    ${footer()}
+  </div>`;
+
+  await getTransporter().sendMail({
+    from:    `"The Integrative Dietitian Bookings" <${process.env.SMTP_USER}>`,
+    to:      adminEmail,
+    replyTo: booking.clientEmail,
+    subject: `Action needed: ${booking.clientName} paid, but the slot was taken`,
+    html,
+  });
+}
+
+// Message from the website's contact form
+export async function sendContactEmail(name: string, email: string, message: string) {
+  await getTransporter().sendMail({
+    from:    `"The Integrative Dietitian Website" <${process.env.SMTP_USER}>`,
+    to:      adminEmail,
+    replyTo: { name, address: email },
+    subject: `Website enquiry from ${name}`,
+    text:    `Name: ${name}\nEmail: ${email}\n\n${message}\n`,
   });
 }

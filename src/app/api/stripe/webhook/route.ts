@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { stripe } from '@/lib/stripe';
-import { getBookingByStripeSession, updateBooking } from '@/lib/bookings';
-import { sendClientReceiptEmail, sendAdminNotificationEmail } from '@/lib/email';
-import { createCalendarEvent, isGoogleCalendarConfigured } from '@/lib/googleCalendar';
+import { getBookingByStripeSession, releaseSlot, updateBooking } from '@/lib/bookings';
+import { confirmBooking } from '@/lib/confirmBooking';
 import Stripe from 'stripe';
 
 export async function POST(req: NextRequest) {
@@ -21,33 +20,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid signature.' }, { status: 400 });
   }
 
-  if (event.type === 'checkout.session.completed') {
-    const session = event.data.object as Stripe.Checkout.Session;
+  const session = event.data.object as Stripe.Checkout.Session;
+
+  if (event.type === 'checkout.session.completed' && session.payment_status === 'paid') {
     const booking = await getBookingByStripeSession(session.id);
+    if (!booking) {
+      console.error(`Payment received for unknown checkout session ${session.id}`);
+    } else if (!(await confirmBooking(booking.id, 'paid'))) {
+      // Already being handled; Stripe will retry and find it done
+      return NextResponse.json({ error: 'Confirmation in progress.' }, { status: 409 });
+    }
+  }
 
-    if (booking) {
-      const confirmed = await updateBooking(booking.id, {
-        status:        'confirmed',
-        paymentStatus: 'paid',
-      });
-
-      if (confirmed) {
-        let meetUrl = '';
-        if (isGoogleCalendarConfigured()) {
-          try {
-            meetUrl = await createCalendarEvent(confirmed);
-          } catch (err) {
-            console.error('Calendar/Meet creation failed:', err);
-          }
-        }
-        const finalBooking = meetUrl
-          ? (await updateBooking(confirmed.id, { meetUrl })) ?? confirmed
-          : confirmed;
-        await Promise.allSettled([
-          sendClientReceiptEmail(finalBooking, meetUrl),
-          sendAdminNotificationEmail(finalBooking, meetUrl),
-        ]);
-      }
+  if (event.type === 'checkout.session.expired') {
+    const booking = await getBookingByStripeSession(session.id);
+    if (booking?.status === 'awaiting_payment') {
+      await updateBooking(booking.id, { status: 'cancelled' });
+      await releaseSlot(booking);
     }
   }
 

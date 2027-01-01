@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 export const metadata = {
   title: 'Terms & Conditions | Dietitian Prachi',
+  alternates: { canonical: '/terms' },
 };
 
 const sections = [
@@ -84,7 +85,7 @@ export default function TermsPage() {
       <main className="pt-36 pb-24 bg-white min-h-screen">
         <div className="max-w-2xl mx-auto px-6">
           <h1 className="font-serif text-4xl text-sage-900 mb-2">Terms &amp; Conditions</h1>
-          <p className="font-sans text-sage-500 text-sm mb-12">Last updated: June 2026</p>
+          <p className="font-sans text-sage-600 text-sm mb-12">Last updated: June 2026</p>
 
           <div className="space-y-10">
             {sections.map((s, i) => (
@@ -97,7 +98,7 @@ export default function TermsPage() {
                   <ul className="mb-3 space-y-1">
                     {s.list.map((item, j) => (
                       <li key={j} className="flex items-start gap-2 font-sans text-base text-sage-700">
-                        <span className="text-sage-400 mt-1.5 text-xs flex-shrink-0">–</span>
+                        <span className="text-sage-600 mt-1.5 text-xs flex-shrink-0">–</span>
                         {item}
                       </li>
                     ))}
@@ -112,7 +113,7 @@ export default function TermsPage() {
                     <ul className="mb-3 space-y-1">
                       {s.secondList.items.map((item, j) => (
                         <li key={j} className="flex items-start gap-2 font-sans text-base text-sage-700">
-                          <span className="text-sage-400 mt-1.5 text-xs flex-shrink-0">–</span>
+                          <span className="text-sage-600 mt-1.5 text-xs flex-shrink-0">–</span>
                           {item}
                         </li>
                       ))}
@@ -127,8 +128,8 @@ export default function TermsPage() {
           </div>
 
           <div className="mt-12 pt-8 border-t border-sage-100 flex gap-6 font-sans text-sm">
-            <Link href="/privacy" className="text-sage-500 hover:text-sage-700 transition-colors">Privacy Policy</Link>
-            <Link href="/"        className="text-sage-500 hover:text-sage-700 transition-colors">Back to Home</Link>
+            <Link href="/privacy" className="text-sage-600 hover:text-sage-700 transition-colors">Privacy Policy</Link>
+            <Link href="/"        className="text-sage-600 hover:text-sage-700 transition-colors">Back to Home</Link>
           </div>
         </div>
       </main>

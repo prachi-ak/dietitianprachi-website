@@ -7,12 +7,12 @@ const steps = [
   {
     number: '02',
     title:  'Select a Date and Time',
-    desc:   'Pick a time that works for you. All consultations are available online via video call, or in-person at selected locations in London',
+    desc:   'Pick a time that works for you. All consultations are available online via video call, or in-person at selected locations in London.',
   },
   {
     number: '03',
     title:  'Secure Your Booking',
-    desc:   'Complete your details and, where applicable, pay securely via Stripe. You will receive a confirmation once Prachi approves your booking.',
+    desc:   'Complete your details and, where applicable, pay securely via Stripe. You will receive a confirmation email as soon as your booking is complete.',
   },
 ];
 
@@ -27,7 +27,7 @@ export default function HowItWorks() {
         <div className="grid md:grid-cols-3 gap-8 md:gap-10">
           {steps.map((step) => (
             <div key={step.number} className="flex flex-col items-start">
-              <span className="font-serif text-5xl text-sage-200 leading-none mb-4 select-none">
+              <span aria-hidden="true" className="font-serif text-5xl text-sage-200 leading-none mb-4 select-none">
                 {step.number}
               </span>
               <p className="font-serif text-sage-800 text-lg mb-3">{step.title}</p>

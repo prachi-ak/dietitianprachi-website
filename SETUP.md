@@ -1,4 +1,4 @@
-# NourishWise Website — Setup Guide
+# Dietitian Prachi Website — Setup Guide
 
 ## Step 1: Install Node.js
 
@@ -40,11 +40,20 @@ Edit `.env.local` and fill in:
 ### Stripe (payments)
 1. Create an account at https://stripe.com
 2. Go to Developers > API Keys
-3. Copy your **test** keys into `STRIPE_SECRET_KEY` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+3. Copy your **test** secret key into `STRIPE_SECRET_KEY`. Use live keys only in Vercel, never on your own computer
 4. For the webhook secret, see Step 6 below
 
 ### Admin password
-Set `ADMIN_PASSWORD` to something secure. You use this to access `/admin`.
+Set `ADMIN_PASSWORD` to something secure. You use this to access `/admin`, which stays locked until it is set.
+
+### Booking storage (Upstash Redis)
+1. Create a database at https://upstash.com
+2. Copy its REST URL and token into `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`
+3. Use a separate database for testing, so test bookings never mix with real ones
+
+### Reminder emails
+Set `CRON_SECRET` to a long random string, here and in Vercel. Vercel runs `/api/reminders` every
+morning and sends this secret with the request. **Without it, no reminder emails are sent.**
 
 ### Site URL
 Set `NEXT_PUBLIC_SITE_URL=http://localhost:3000` for local development.
@@ -62,7 +71,7 @@ Open http://localhost:3000 in your browser.
 
 1. Go to http://localhost:3000/book
 2. Select a service, pick a date/time, fill in details
-3. For the free discovery call: click "Request Booking" — you will be redirected to the success page
+3. For the free discovery call: click "Confirm Booking" — you will be redirected to the success page
 4. For paid services: you will be taken to Stripe Checkout (test mode)
 
 **Note:** Emails will only send once you have configured your SMTP settings in `.env.local`.
@@ -78,24 +87,23 @@ When a client pays via Stripe, a webhook is needed to update the booking and not
 
 **For production**, add the webhook in your Stripe dashboard:
 - URL: `https://yourdomain.com/api/stripe/webhook`
-- Event: `checkout.session.completed`
+- Events: `checkout.session.completed` and `checkout.session.expired`
 
 ## Step 7: Admin dashboard
 
 Go to http://localhost:3000/admin
 
-Enter your `ADMIN_PASSWORD` to access it. You can:
-- See all bookings (pending, confirmed, declined)
-- Approve or decline bookings directly from the dashboard
+Enter your `ADMIN_PASSWORD` to access it. You can see all bookings and filter them by status.
+Bookings confirm automatically, so there is nothing to approve.
 
-When a booking comes in, you will also receive an email with one-click Approve and Decline buttons.
+**"Paid, slot taken"** means a payment arrived after the slot had gone to someone else. This should be
+rare. You will get an email about it; contact the client to agree a new time or arrange a refund.
 
 ## Step 7b: Connect Google Calendar (live availability)
 
 This step makes the booking page check your real Google Calendar before showing time slots.
 Any personal appointment, meeting, or event you add to your calendar will automatically
-hide that time slot from clients. Skip this step for now and come back to it after the
-site is live — the booking page works fine without it, just showing all slots.
+hide that time slot from clients. It also adds each booking to your calendar with a Google Meet link.
 
 ### One-time setup
 
@@ -105,37 +113,26 @@ site is live — the booking page works fine without it, just showing all slots.
 - In the left menu go to "APIs and Services" > "Library"
 - Search for "Google Calendar API" and click Enable
 
-**2. Create a Service Account**
-- Go to "APIs and Services" > "Credentials"
-- Click "Create Credentials" > "Service Account"
-- Give it a name (e.g. "nourishwise-calendar")
-- Click through to finish — no special roles needed
-- On the Service Accounts list, click your new account
-- Go to the "Keys" tab > "Add Key" > "Create new key" > JSON
-- A JSON file will download — keep this safe
+**2. Create OAuth credentials**
+- Go to "APIs and Services" > "OAuth consent screen" and set it up. Publish the app (or choose
+  "Internal" on Google Workspace): while it is in "Testing", the connection stops working after 7 days
+- Go to "Credentials" > "Create Credentials" > "OAuth client ID" > "Web application"
+- Add `http://localhost:3000/api/auth/callback` as an authorised redirect URI
+- Copy the client ID and secret into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env.local`
 
-**3. Share your Google Calendar with the service account**
-- Open Google Calendar in your browser
-- Click the three dots next to your main calendar > "Settings and sharing"
-- Scroll to "Share with specific people or groups"
-- Add the service account email (looks like `name@project.iam.gserviceaccount.com`)
-- Give it "Make changes to events" permission (required — the site now writes events to your calendar when a booking is confirmed)
-- Save
+**3. Get a refresh token**
+- Run `npm run dev` and open http://localhost:3000/api/auth/google
+- Sign in with the Google account whose calendar you want to use
+- Copy the token shown into `GOOGLE_REFRESH_TOKEN` in `.env.local`
+- These setup pages only work on your own computer, not on the live site
 
-**4. Add credentials to your environment**
+**4. Add the values to Vercel**
 
-Open the downloaded JSON file and copy these two values into `.env.local`:
+Add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` and `GOOGLE_CALENDAR_ID`
+under Settings > Environment Variables.
 
-```
-GOOGLE_SERVICE_ACCOUNT_EMAIL=   (the "client_email" field)
-GOOGLE_PRIVATE_KEY=             (the "private_key" field — keep all the \n characters)
-GOOGLE_CALENDAR_ID=primary
-```
-
-In Vercel, add these same three variables under Settings > Environment Variables.
-
-That is all. The booking page will now check your calendar in real time every time a
-client selects a date.
+If Google cannot be reached, clients can still book. Times already booked on the site stay blocked,
+but your personal calendar events are not checked until the connection is restored.
 
 ---
 
@@ -162,19 +159,21 @@ src/
     blog/                 — Blog listing and individual posts
     admin/                — Booking management dashboard
     api/
-      bookings/           — Create bookings
-      approve/[token]/    — One-click approve (from email link)
-      decline/[token]/    — One-click decline (from email link)
+      availability/       — List open time slots
+      bookings/           — Create bookings, and release unpaid ones
+      contact/            — Contact form
+      reminders/          — Daily reminder emails
       stripe/checkout/    — Create Stripe Checkout session
       stripe/webhook/     — Handle Stripe payment confirmation
   components/             — All UI components
   data/content.ts         — Services, FAQs, blog posts (edit here)
   lib/
-    bookings.ts           — Booking storage (JSON file)
+    schedule.ts           — Opening hours, slots and appointment lengths (edit here)
+    availability.ts       — Works out which slots are open
+    bookings.ts           — Booking storage (Upstash Redis) and slot holds
+    confirmBooking.ts     — Confirms a booking: calendar event and emails
     email.ts              — Email sending
     stripe.ts             — Stripe client
-data/
-  bookings.json           — Created automatically when first booking is made
 ```
 
 ## Customising content
@@ -182,5 +181,5 @@ data/
 - **Services, FAQs, blog posts**: edit `src/data/content.ts`
 - **Colours**: edit `tailwind.config.ts`
 - **Email templates**: edit `src/lib/email.ts`
-- **Available time slots**: edit the `TIME_SLOTS` array in `src/app/book/page.tsx`
-- **Available dates** (weekends off by default): edit `generateAvailableDates()` in the same file
+- **Available time slots and closing time**: edit `src/lib/schedule.ts`
+- **How far ahead clients can book**: edit `BOOKABLE_WEEKDAYS` in the same file

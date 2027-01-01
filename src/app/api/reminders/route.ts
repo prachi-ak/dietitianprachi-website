@@ -1,24 +1,29 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { getAllBookings, updateBooking } from '@/lib/bookings';
 import { sendReminderEmail } from '@/lib/email';
+import { ukDate } from '@/lib/schedule';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
-  // Get tomorrow's date in UK time
-  const ukNow = new Date(new Date().toLocaleString('en-GB', { timeZone: 'Europe/London' }));
-  ukNow.setDate(ukNow.getDate() + 1);
-  const tomorrow = `${ukNow.getFullYear()}-${String(ukNow.getMonth() + 1).padStart(2, '0')}-${String(ukNow.getDate()).padStart(2, '0')}`;
+// Run daily by Vercel Cron, which sends CRON_SECRET in the Authorization header
+export async function GET(req: NextRequest) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) {
+    console.error('Reminders are not being sent: CRON_SECRET is not set.');
+    return NextResponse.json({ error: 'CRON_SECRET is not configured.' }, { status: 500 });
+  }
+  if (req.headers.get('authorization') !== `Bearer ${secret}`) {
+    return NextResponse.json({ error: 'Unauthorised.' }, { status: 401 });
+  }
 
-  const bookings = await getAllBookings();
+  const tomorrow = ukDate(1);
+  const due = (await getAllBookings()).filter(
+    (b) => b.status === 'confirmed' && !b.reminderSent && b.date === tomorrow
+  );
+
   const sent: string[] = [];
   const errors: string[] = [];
-
-  for (const booking of bookings) {
-    if (booking.status !== 'confirmed') continue;
-    if (booking.reminderSent) continue;
-    if (booking.date !== tomorrow) continue;
-
+  for (const booking of due) {
     try {
       await sendReminderEmail(booking);
       await updateBooking(booking.id, { reminderSent: true });

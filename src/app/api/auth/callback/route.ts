@@ -4,6 +4,9 @@ import { google } from 'googleapis';
 // Google redirects here after the user authorises the app.
 // This page displays the refresh token — copy it into GOOGLE_REFRESH_TOKEN in .env.local
 export async function GET(req: NextRequest) {
+  // Setup only: never available on the live site
+  if (process.env.NODE_ENV === 'production') return new NextResponse(null, { status: 404 });
+
   const code = new URL(req.url).searchParams.get('code');
 
   if (!code) {
