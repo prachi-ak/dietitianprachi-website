@@ -39,7 +39,8 @@ const sections = [
   },
   {
     title: 'Cookies',
-    body: 'This website may use cookies and analytics tools to improve website functionality, performance, and user experience. You can manage or disable cookies through your browser settings. Please note that disabling certain cookies may affect the functionality of the website.',
+    id: 'cookies',
+    body: 'If you accept, this website uses Google Analytics to understand how it is used, such as which pages are visited. Google Analytics sets cookies whose names start with "_ga", which last for up to two years, and Google may process this information outside the UK. We do not send Google your name, contact details, booking details or the service you choose. If you reject, Google Analytics is not loaded and its cookies are not set. You can change your choice at any time using "Cookie settings" at the bottom of the page. Your choice is remembered in your browser.',
   },
 ];
 
@@ -52,11 +53,11 @@ export default async function PrivacyPage() {
       <main className="pt-36 pb-24 bg-white min-h-screen">
         <div className="max-w-2xl mx-auto px-6">
           <h1 className="font-serif text-4xl text-sage-900 mb-2">Privacy Policy</h1>
-          <p className="font-sans text-sage-600 text-sm mb-12">Last updated: June 2026</p>
+          <p className="font-sans text-sage-600 text-sm mb-12">Last updated: January 2027</p>
 
           <div className="space-y-10">
             {sections.map((s, i) => (
-              <section key={i}>
+              <section key={i} id={s.id} className="scroll-mt-32">
                 <h2 className="font-serif text-xl text-sage-800 mb-3">{s.title}</h2>
                 <p className="font-sans text-sage-700 text-base leading-relaxed">{s.body.replace('{email}', contact.email)}</p>
               </section>

@@ -46,12 +46,12 @@ export default function Services({ intro, services, programme }: Props) {
                 {discoveryCall.description}
               </p>
             </div>
-            <Link
+            <a
               href={`/book?service=${discoveryCall.id}`}
               className="flex-shrink-0 text-center py-3 px-8 rounded text-sm font-sans tracking-wide bg-white text-sage-800 hover:bg-sage-50 transition-colors"
             >
               Book Free Call
-            </Link>
+            </a>
           </div>
         )}
 
@@ -122,12 +122,12 @@ export default function Services({ intro, services, programme }: Props) {
                         ))}
                       </ul>
 
-                      <Link
+                      <a
                         href={`/book?service=${s.id}`}
                         className="text-center py-3 px-6 rounded text-sm font-sans tracking-wide transition-colors bg-sage-600 hover:bg-sage-700 text-white"
                       >
                         Book Now
-                      </Link>
+                      </a>
                     </div>
                   ))}
                 </div>
@@ -224,12 +224,12 @@ export default function Services({ intro, services, programme }: Props) {
                 <Paragraphs text={programme.nextSteps} className="font-sans text-sage-600 text-sm leading-relaxed" />
               </div>
               <div className="flex flex-wrap gap-3">
-                <Link
+                <a
                   href="/book?service=discovery-call"
                   className="py-3 px-7 rounded text-sm font-sans tracking-wide bg-sage-800 hover:bg-sage-700 text-white transition-colors"
                 >
                   Book a Complimentary Discovery Call
-                </Link>
+                </a>
                 <Link
                   href="/#contact"
                   className="py-3 px-7 rounded text-sm font-sans tracking-wide border border-sage-300 text-sage-700 hover:border-sage-400 transition-colors"

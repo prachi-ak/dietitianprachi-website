@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import type { Service } from '@/lib/content';
 import { bookableDates } from '@/lib/schedule';
@@ -44,7 +44,6 @@ interface FormData {
 
 export default function BookingForm({ services }: { services: Service[] }) {
   const params  = useSearchParams();
-  const router  = useRouter();
 
   const [step,            setStep]            = useState<Step>(1);
   const [loading,         setLoading]         = useState(false);
@@ -150,7 +149,8 @@ export default function BookingForm({ services }: { services: Service[] }) {
 
         window.location.href = checkoutData.url;
       } else {
-        router.push(`/book/success?booking=${data.booking.id}`);
+        // A full page load keeps the reference out of analytics: see lib/analytics.ts
+        window.location.href = `/book/success?booking=${data.booking.id}`;
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Something went wrong.');

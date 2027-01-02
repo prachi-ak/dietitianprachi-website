@@ -181,6 +181,12 @@ src/
 tests/                      — Unit tests (npm test)
 ```
 
+## Google Analytics
+
+Visits to www.dietitianprachi.co.uk are counted in Google Analytics, but only for visitors who accept cookies. Previews, local development and `/admin` are not counted. The measurement ID and the address of the live website are in `src/lib/analytics.ts`.
+
+Addresses with private details, such as `/book?service=...`, are shortened before Google's script starts. Link to them with `<a>` rather than `<Link>`, so that the page loads in full.
+
 ## Tests
 
 Run `npm test` before pushing. It takes a few seconds and covers booking, payments, reminders, emails, the admin login and the content editor. Use `npm run test:watch` to rerun tests while you work.

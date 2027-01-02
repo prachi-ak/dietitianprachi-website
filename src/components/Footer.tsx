@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Linkedin, Instagram } from 'lucide-react';
 import { getContent } from '@/lib/content';
+import CookieSettingsButton from './CookieSettingsButton';
 
 export default async function Footer() {
   const { contact } = await getContent();
@@ -99,6 +100,8 @@ export default async function Footer() {
               <Link href="/terms"   className="hover:text-sage-300 transition-colors">Terms &amp; Conditions</Link>
               <span>&bull;</span>
               <Link href="/privacy" className="hover:text-sage-300 transition-colors">Privacy Policy</Link>
+              <span>&bull;</span>
+              <CookieSettingsButton className="hover:text-sage-300 transition-colors" />
             </div>
           </div>
         </div>
