@@ -81,7 +81,7 @@ export default function Analytics() {
         >
           <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center gap-4">
             <p className="font-sans text-sm text-sage-700 leading-relaxed flex-1">
-              May we use Google Analytics cookies to see how the website is used? They are only set if you accept.{' '}
+              We would like to use cookies to understand how our website is used and to improve it.{' '}
               <Link href="/privacy#cookies" className="underline hover:text-sage-900">Privacy policy</Link>
             </p>
             <div className="flex gap-3">
